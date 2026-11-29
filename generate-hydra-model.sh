@@ -1,6 +1,6 @@
 #!/bin/sh
 
-HYDRA_VERSION="v25.4.0"
+HYDRA_VERSION="v26.2.0"
 USER=1000
 
 mkdir -p hydra-generated
