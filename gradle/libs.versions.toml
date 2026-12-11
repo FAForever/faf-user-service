@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.5.0"
 quarkus = "3.40.2"
-vaadin = "25.3.3"
+vaadin = "25.3.8"
 
 [libraries]
 vaadin-bom = { module = "com.vaadin:vaadin-bom", version.ref = "vaadin" }
