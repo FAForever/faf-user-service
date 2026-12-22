@@ -3,8 +3,6 @@ package com.faforever.userservice.backend.security
 import com.faforever.userservice.backend.domain.AccountRequest
 import com.faforever.userservice.backend.domain.AccountRequestRepository
 import com.faforever.userservice.config.FafProperties
-import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.ObjectMapper
 import com.nimbusds.jose.EncryptionMethod
 import com.nimbusds.jose.JWEAlgorithm
 import com.nimbusds.jose.JWEHeader
@@ -16,6 +14,8 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.json.JsonMapper
 import java.security.spec.KeySpec
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -42,7 +42,7 @@ class SecretKeyGenerator {
 class FafTokenService(
     fafProperties: FafProperties,
     private val accountRequestRepository: AccountRequestRepository,
-    private val objectMapper: ObjectMapper,
+    private val jsonMapper: JsonMapper,
 ) {
     companion object {
         private val LOG: Logger = LoggerFactory.getLogger(FafTokenService::class.java)
@@ -91,7 +91,7 @@ class FafTokenService(
                 userId = userId,
                 type = type,
                 expiresAt = OffsetDateTime.now().plus(lifetime),
-                data = objectMapper.convertValue(token, MAP_TYPE),
+                data = jsonMapper.convertValue(token, MAP_TYPE),
             ),
         )
         return opaque
@@ -109,7 +109,7 @@ class FafTokenService(
                 .issueTime(Date.from(Instant.now()))
                 .claim(KEY_ACTION, type.name)
 
-        objectMapper.convertValue(token, MAP_TYPE).forEach { (key, value) ->
+        jsonMapper.convertValue(token, MAP_TYPE).forEach { (key, value) ->
             jwtBuilder.claim(key, value)
         }
 
@@ -163,7 +163,7 @@ class FafTokenService(
             throw IllegalArgumentException("Token is expired")
         }
 
-        val token = objectMapper.convertValue(
+        val token = jsonMapper.convertValue(
             request.data,
             expectedType.java,
         )
@@ -191,6 +191,6 @@ class FafTokenService(
         }
 
         val claims = tokenClaims.claims.filterKeys { it !in JWT_META_CLAIMS }
-        return objectMapper.convertValue(claims, expectedType.java)
+        return jsonMapper.convertValue(claims, expectedType.java)
     }
 }

@@ -13,7 +13,7 @@ import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.Response
 import jakarta.ws.rs.core.SecurityContext
 import org.eclipse.microprofile.jwt.JsonWebToken
-import java.util.*
+import java.util.Locale
 
 @Path("/irc/ergochat")
 @ApplicationScoped

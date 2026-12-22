@@ -1,15 +1,15 @@
 package com.faforever.userservice.backend.account
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import io.smallrye.reactive.messaging.MessageConverter
 import io.vertx.core.buffer.Buffer
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Message
+import tools.jackson.databind.json.JsonMapper
 import java.lang.reflect.Type
 
 @ApplicationScoped
 class AccountDeletedEventMessageConverter(
-    private val objectMapper: ObjectMapper,
+    private val jsonMapper: JsonMapper,
 ) : MessageConverter {
 
     override fun canConvert(
@@ -25,7 +25,7 @@ class AccountDeletedEventMessageConverter(
     ): Message<*> {
         val payload = message.payload as Buffer
 
-        val event = objectMapper.readValue(
+        val event = jsonMapper.readValue(
             payload.bytes,
             AccountDeletedEvent::class.java,
         )

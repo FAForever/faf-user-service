@@ -1,6 +1,5 @@
 package com.faforever.userservice.backend.altcha
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import io.quarkus.test.InjectMock
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
@@ -10,6 +9,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.whenever
+import tools.jackson.databind.json.JsonMapper
 import java.security.MessageDigest
 import java.util.Base64
 
@@ -20,7 +20,7 @@ class AltchaServiceTest {
     private lateinit var altchaService: AltchaService
 
     @Inject
-    private lateinit var objectMapper: ObjectMapper
+    private lateinit var jsonMapper: JsonMapper
 
     @InjectMock
     private lateinit var challengeRepository: AltchaChallengeRepository
@@ -52,7 +52,7 @@ class AltchaServiceTest {
             salt = challenge.salt,
             signature = challenge.signature,
         )
-        val encoded = Base64.getEncoder().encodeToString(objectMapper.writeValueAsBytes(payload))
+        val encoded = Base64.getEncoder().encodeToString(jsonMapper.writeValueAsBytes(payload))
         assertFalse(altchaService.verifyPayload(encoded))
     }
 
@@ -68,7 +68,7 @@ class AltchaServiceTest {
             salt = challenge.salt,
             signature = "tampered-signature",
         )
-        val encoded = Base64.getEncoder().encodeToString(objectMapper.writeValueAsBytes(payload))
+        val encoded = Base64.getEncoder().encodeToString(jsonMapper.writeValueAsBytes(payload))
         assertFalse(altchaService.verifyPayload(encoded))
     }
 
@@ -85,7 +85,7 @@ class AltchaServiceTest {
             salt = challenge.salt,
             signature = challenge.signature,
         )
-        val encoded = Base64.getEncoder().encodeToString(objectMapper.writeValueAsBytes(payload))
+        val encoded = Base64.getEncoder().encodeToString(jsonMapper.writeValueAsBytes(payload))
         assertTrue(altchaService.verifyPayload(encoded))
     }
 
@@ -102,7 +102,7 @@ class AltchaServiceTest {
             salt = challenge.salt,
             signature = challenge.signature,
         )
-        val encoded = Base64.getEncoder().encodeToString(objectMapper.writeValueAsBytes(payload))
+        val encoded = Base64.getEncoder().encodeToString(jsonMapper.writeValueAsBytes(payload))
         assertTrue(altchaService.verifyPayload(encoded))
         assertFalse(altchaService.verifyPayload(encoded))
     }
@@ -120,7 +120,7 @@ class AltchaServiceTest {
             salt = challenge.salt,
             signature = challenge.signature,
         )
-        val encoded = Base64.getEncoder().encodeToString(objectMapper.writeValueAsBytes(payload))
+        val encoded = Base64.getEncoder().encodeToString(jsonMapper.writeValueAsBytes(payload))
         assertFalse(altchaService.verifyPayload(encoded))
     }
 
