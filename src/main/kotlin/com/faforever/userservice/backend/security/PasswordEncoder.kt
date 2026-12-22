@@ -2,7 +2,7 @@ package com.faforever.userservice.backend.security
 
 import jakarta.enterprise.context.ApplicationScoped
 import java.security.MessageDigest
-import java.util.*
+import java.util.HexFormat
 
 /**
  * A pretty insecure SHA-256 password encoder.

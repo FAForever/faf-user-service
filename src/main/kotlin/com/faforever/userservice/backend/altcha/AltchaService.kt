@@ -1,11 +1,11 @@
 package com.faforever.userservice.backend.altcha
 
 import com.faforever.userservice.config.FafProperties
-import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import tools.jackson.databind.json.JsonMapper
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
@@ -32,7 +32,7 @@ data class AltchaPayload(
 @ApplicationScoped
 class AltchaService(
     private val fafProperties: FafProperties,
-    private val objectMapper: ObjectMapper,
+    private val jsonMapper: JsonMapper,
     private val challengeRepository: AltchaChallengeRepository,
 ) {
     companion object {
@@ -116,7 +116,7 @@ class AltchaService(
         }
         return try {
             val json = String(Base64.getDecoder().decode(payloadBase64))
-            val payload = objectMapper.readValue(json, AltchaPayload::class.java)
+            val payload = jsonMapper.readValue(json, AltchaPayload::class.java)
 
             if (payload.algorithm != ALGORITHM) {
                 LOG.debug("Altcha payload uses unsupported algorithm: {}", payload.algorithm)
