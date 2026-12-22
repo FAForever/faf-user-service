@@ -22,7 +22,7 @@ jobs:
       - name: Gradle test
         if: github.ref != 'refs/heads/master' && ! startsWith(github.ref, 'refs/tags')
         env:
-          GRADLE_CLI_OPTS: "-Dversion=${{steps.get_tag_or_branch.outputs.TAG_OR_BRANCH}} -Pvaadin.productionMode=true -Dquarkus.container-image.builder=docker -Dvaadin.ci.build=true"
+          GRADLE_CLI_OPTS: "-Dversion=${{steps.get_tag_or_branch.outputs.TAG_OR_BRANCH}}   -Dquarkus.container-image.builder=docker -Dvaadin.ci.build=true"
         run: "chmod +x ./gradlew && ./gradlew ${GRADLE_CLI_OPTS} build"
       - name: Login to DockerHub
         if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags')

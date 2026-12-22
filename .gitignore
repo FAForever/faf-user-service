@@ -43,4 +43,3 @@ out/
 /src/main/frontend/index.html
 /node_modules/
 /vite.generated.ts
-prod.bundle

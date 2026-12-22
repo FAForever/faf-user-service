@@ -111,8 +111,7 @@ class RecoverSetPasswordView(
                 this.recoveryType = result.type
                 this.user = result.user
 
-                usernameInRecovery.element.text =
-                    getTranslation("recovery.setPassword.usernameInRecovery", user?.username ?: "")
+                usernameInRecovery.element.setText(getTranslation("recovery.setPassword.usernameInRecovery", user?.username ?: ""))
             }
         }
     }
