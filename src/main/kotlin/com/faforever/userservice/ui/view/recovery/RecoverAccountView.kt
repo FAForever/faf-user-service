@@ -25,7 +25,7 @@ class RecoverAccountView :
             addThemeVariants(ButtonVariant.LUMO_PRIMARY)
         },
         HtmlComponent("small").apply {
-            element.text = (getTranslation("recovery.selectMethod.email.description"))
+            element.setText(getTranslation("recovery.selectMethod.email.description"))
         },
     ).apply {
         style.set("flex", "1 1 50%")
@@ -38,7 +38,7 @@ class RecoverAccountView :
             addThemeVariants(ButtonVariant.LUMO_PRIMARY)
         },
         HtmlComponent("small").apply {
-            element.text = (getTranslation("recovery.selectMethod.steam.description"))
+            element.setText(getTranslation("recovery.selectMethod.steam.description"))
         },
     ).apply {
         style.set("flex", "1 1 50%")
