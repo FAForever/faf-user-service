@@ -62,7 +62,8 @@ dependencies {
     implementation("com.nimbusds:nimbus-jose-jwt")
     implementation("io.quarkus:quarkus-logging-json")
 
-    testImplementation("io.quarkus:quarkus-junit5-mockito")
+    testImplementation("io.quarkus:quarkus-junit")
+    testImplementation("io.quarkus:quarkus-junit-mockito")
     testImplementation("io.rest-assured:rest-assured")
     testImplementation("io.quarkus:quarkus-test-security")
     testImplementation(libs.mockito.kotlin)
