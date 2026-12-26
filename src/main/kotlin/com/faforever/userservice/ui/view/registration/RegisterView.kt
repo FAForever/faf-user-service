@@ -5,6 +5,7 @@ import com.faforever.userservice.backend.account.RegistrationService
 import com.faforever.userservice.backend.account.UsernameStatus
 import com.faforever.userservice.backend.account.UsernameValidator
 import com.faforever.userservice.backend.altcha.AltchaService
+import com.faforever.userservice.backend.region.RegionService
 import com.faforever.userservice.config.FafProperties
 import com.faforever.userservice.ui.component.Altcha
 import com.faforever.userservice.ui.component.FafLogo
@@ -35,6 +36,7 @@ class RegisterView(
     private val registrationService: RegistrationService,
     private val altchaService: AltchaService,
     fafProperties: FafProperties,
+    regionService: RegionService,
 ) :
     CompactVerticalLayout() {
     class RegistrationInfo {
@@ -65,7 +67,7 @@ class RegisterView(
         }
 
     private val binder = Binder(RegistrationInfo::class.java)
-    private val altcha = Altcha("${fafProperties.selfUrl()}/altcha/challenge")
+    private val altcha = Altcha("${regionService.localizeForPage(fafProperties.selfUrl())}/altcha/challenge")
 
     init {
 
@@ -98,7 +100,7 @@ class RegisterView(
                 Div(
                     Text(readAndAgree),
                     Anchor(
-                        fafProperties.account().registration().termsOfServiceUrl(),
+                        regionService.localizeForPage(fafProperties.account().registration().termsOfServiceUrl()),
                         getTranslation("register.termsOfService"),
                     ).apply { addClassName("policy-link") },
                 ),
@@ -111,7 +113,7 @@ class RegisterView(
                         readAndAgree,
                     ),
                     Anchor(
-                        fafProperties.account().registration().privacyStatementUrl(),
+                        regionService.localizeForPage(fafProperties.account().registration().privacyStatementUrl()),
                         getTranslation("register.privacy"),
                     ).apply { addClassName("policy-link") },
                 ),
@@ -122,7 +124,7 @@ class RegisterView(
                 Div(
                     Text(readAndAgree),
                     Anchor(
-                        fafProperties.account().registration().rulesUrl(),
+                        regionService.localizeForPage(fafProperties.account().registration().rulesUrl()),
                         getTranslation("register.rules"),
                     ).apply { addClassName("policy-link") },
                 ),

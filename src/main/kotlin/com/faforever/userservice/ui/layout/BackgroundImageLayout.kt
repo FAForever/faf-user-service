@@ -1,5 +1,6 @@
 package com.faforever.userservice.ui.layout
 
+import com.faforever.userservice.backend.region.RegionService
 import com.faforever.userservice.config.FafProperties
 import com.faforever.userservice.ui.component.FafLogo
 import com.vaadin.flow.component.Unit
@@ -15,7 +16,10 @@ import jakarta.enterprise.context.Dependent
 
 @AnonymousAllowed
 @Dependent
-class BackgroundImageLayout(backgroundHeader: BackgroundHeader) : CompactVerticalLayout(), RouterLayout {
+class BackgroundImageLayout(
+    backgroundHeader: BackgroundHeader,
+    regionService: RegionService,
+) : CompactVerticalLayout(), RouterLayout {
 
     companion object {
         val BACKGROUND_IMAGES = arrayOf(
@@ -29,14 +33,14 @@ class BackgroundImageLayout(backgroundHeader: BackgroundHeader) : CompactVertica
 
     init {
         addClassName("background")
-        style.set("background-image", "url(${BACKGROUND_IMAGES.random()})")
+        style.set("background-image", "url(${regionService.localizeForPage(BACKGROUND_IMAGES.random())})")
 
         add(backgroundHeader)
     }
 }
 
 @Dependent
-class BackgroundHeader(fafProperties: FafProperties) : Header() {
+class BackgroundHeader(fafProperties: FafProperties, regionService: RegionService) : Header() {
     init {
         setWidthFull()
         setHeight(50f, Unit.PIXELS)
@@ -44,7 +48,7 @@ class BackgroundHeader(fafProperties: FafProperties) : Header() {
         val leftHeader = Div()
         leftHeader.setId("leftheader")
 
-        val imageLink = Anchor("https://www.faforever.com", FafLogo())
+        val imageLink = Anchor(regionService.localizeForPage("https://www.faforever.com"), FafLogo())
         leftHeader.add(imageLink)
 
         val environment = fafProperties.environment()

@@ -1,6 +1,7 @@
 faf:
   self-url: ${SELF_URL:http://localhost:8080}
   environment: ${FAF_ENVIRONMENT}
+  regions: ${FAF_REGIONS:}
   real-ip-header: ${REAL_IP_HEADER:X-Real-Ip}
   hydra-base-url: ${HYDRA_BASE_ADMIN_URL:http://localhost:4445}
   account:

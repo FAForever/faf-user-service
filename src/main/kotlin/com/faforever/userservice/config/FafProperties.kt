@@ -16,6 +16,11 @@ interface FafProperties {
     fun environment(): Optional<String>
 
     /**
+     * The regions FAF is reachable in besides its main domain. For instance `ru` for `user.ru.faforever.com`.
+     */
+    fun regions(): Optional<List<String>>
+
+    /**
      * Define the header, where to pick the real ip address from. For regular reverse proxies such as nginx or Traefik,
      * this is X-Real-Ip. However, in certain scenarios such as Cloudflare proxy different headers might be required.
      */
