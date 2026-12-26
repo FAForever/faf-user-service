@@ -1,47 +1,474 @@
+/* The look of www.faforever.com, applied to Vaadin's Lumo theme.
+   The colours and fonts are those of public/css/site.css in FAForever/website. */
 @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.2/css/all.min.css');
 
-html {
-    --lumo-font-family: 'Source Sans Pro', sans-serif;
-    --lumo-primary-color: #ea2f10;
-    --lumo-primary-text-color: var(--lumo-primary-color);
-    --lumo-clickable-cursor: pointer;
-    --lumo-contrast-20pct: #b8b8be;
+@font-face {
+    font-family: Saira;
+    src: url('/fonts/saira.woff2') format('woff2');
+    font-weight: 100 900;
+    font-stretch: 50% 125%;
+    font-display: swap;
 }
 
+@font-face {
+    font-family: Plex;
+    src: url('/fonts/plex-latin.woff2') format('woff2');
+    font-weight: 100 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: Plex;
+    src: url('/fonts/plex-latin-ext.woff2') format('woff2');
+    font-weight: 100 700;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+
+html {
+    color-scheme: dark;
+
+    /* From back to front: the frame around the page, recessed fields, the content, panels on top of it. */
+    --faf-chrome: #000;
+    --faf-deep: #0d0d0d;
+    --faf-ground: #1c1c1c;
+    --faf-raised: #2a2a2a;
+    --faf-line: #474747;
+    --faf-text: #f5f5f5;
+    --faf-muted: #b3b3b3;
+    /* Orange is the only accent. Red is reserved for errors and for deleting something. */
+    --faf-orange: #f7941d;
+    --faf-orange-bright: #ffab45;
+    --faf-red: #ff8a80;
+    --faf-display: Saira, 'Arial Narrow', sans-serif;
+    --faf-gutter: clamp(1rem, 4vw, 3rem);
+    --faf-header: 4.5rem;
+
+    --lumo-font-family: Plex, 'Segoe UI', system-ui, sans-serif;
+    --lumo-font-size-m: 1.0625rem;
+    --lumo-font-size-s: 0.95rem;
+    --lumo-font-size-xs: 0.875rem;
+    --lumo-border-radius-s: 2px;
+    --lumo-border-radius-m: 2px;
+    --lumo-border-radius-l: 2px;
+    --lumo-clickable-cursor: pointer;
+
+    --lumo-base-color: var(--faf-ground);
+    /* Lumo's own greys are blue. */
+    --lumo-tint-5pct: rgb(255 255 255 / 0.05);
+    --lumo-tint-10pct: rgb(255 255 255 / 0.1);
+    --lumo-tint-20pct: rgb(255 255 255 / 0.2);
+    --lumo-tint-30pct: rgb(255 255 255 / 0.3);
+    --lumo-tint-40pct: rgb(255 255 255 / 0.4);
+    --lumo-tint-50pct: rgb(255 255 255 / 0.5);
+    --lumo-tint-60pct: rgb(255 255 255 / 0.6);
+    --lumo-tint-70pct: rgb(255 255 255 / 0.7);
+    --lumo-tint-80pct: rgb(255 255 255 / 0.8);
+    --lumo-tint-90pct: rgb(255 255 255 / 0.9);
+    --lumo-tint: #fff;
+    --lumo-shade-5pct: rgb(0 0 0 / 0.05);
+    --lumo-shade-10pct: rgb(0 0 0 / 0.1);
+    --lumo-shade-20pct: rgb(0 0 0 / 0.2);
+    --lumo-shade-30pct: rgb(0 0 0 / 0.3);
+    --lumo-shade-40pct: rgb(0 0 0 / 0.4);
+    --lumo-shade-50pct: rgb(0 0 0 / 0.5);
+    --lumo-shade-60pct: rgb(0 0 0 / 0.6);
+    --lumo-shade-70pct: rgb(0 0 0 / 0.7);
+    --lumo-shade-80pct: rgb(0 0 0 / 0.8);
+    --lumo-shade-90pct: rgb(0 0 0 / 0.9);
+    --lumo-shade: #000;
+
+    --lumo-header-text-color: var(--faf-text);
+    --lumo-body-text-color: var(--faf-text);
+    --lumo-secondary-text-color: var(--faf-muted);
+    --lumo-primary-color: var(--faf-orange);
+    --lumo-primary-color-50pct: rgb(247 148 29 / 0.5);
+    --lumo-primary-color-10pct: rgb(247 148 29 / 0.1);
+    --lumo-primary-text-color: var(--faf-text);
+    --lumo-primary-contrast-color: #0a0a0a;
+    --lumo-error-color: #b93a30;
+    --lumo-error-text-color: var(--faf-red);
+
+    --vaadin-focus-ring-color: var(--faf-text);
+    --vaadin-button-background: #424242;
+    --vaadin-button-text-color: var(--faf-text);
+    --vaadin-button-font-weight: 600;
+    --vaadin-button-height: 2.75rem;
+    --vaadin-button-padding: 0 1.15rem;
+    --vaadin-input-field-background: var(--faf-deep);
+    --vaadin-input-field-border-width: 1px;
+    --vaadin-input-field-border-color: #7a7a7a;
+    --vaadin-input-field-height: 3rem;
+    --vaadin-input-field-label-color: var(--faf-text);
+    --vaadin-input-field-label-font-size: 1rem;
+    --vaadin-input-field-label-font-weight: 550;
+}
+
+body {
+    background: var(--faf-ground);
+    line-height: 1.6;
+}
+
+h1, h2, h3, h4 {
+    font-family: var(--faf-display);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+p {
+    max-width: 68ch;
+}
+
+a, a:visited {
+    color: var(--faf-text);
+    text-decoration: underline 1px var(--faf-orange);
+    text-underline-offset: 0.18em;
+}
+
+a:hover {
+    text-decoration-thickness: 2px;
+}
+
+::selection {
+    background: var(--faf-orange);
+    color: #0a0a0a;
+}
+
+vaadin-button[theme~='primary']:not([theme~='error'], [disabled]):hover {
+    background: var(--faf-orange-bright);
+}
+
+vaadin-button[disabled] {
+    background: var(--faf-raised);
+    color: #8a8a8a;
+}
+
+vaadin-checkbox::part(checkbox) {
+    background: var(--faf-deep);
+    box-shadow: inset 0 0 0 1px #7a7a7a;
+}
+
+vaadin-checkbox[checked]::part(checkbox) {
+    background: var(--faf-orange);
+    box-shadow: none;
+}
+
+/* The black bar at the top, on all pages. */
+
+.site-header {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--faf-header);
+    padding: 0 var(--faf-gutter);
+    background: var(--faf-chrome);
+    box-shadow: 0 1px 0 var(--faf-line);
+    font-family: var(--faf-display);
+    font-weight: 500;
+}
+
+.site-header .brand,
+.site-header .brand img {
+    display: block;
+    flex: none;
+    width: 4.7rem;
+}
+
+.site-header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.site-header .website-link {
+    margin-left: auto;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.site-header .website-link:hover {
+    color: var(--faf-orange-bright);
+}
+
+/* User control panel */
+
+vaadin-app-layout {
+    --vaadin-app-layout-drawer-width: 17rem;
+}
+
+vaadin-app-layout::part(navbar) {
+    min-height: 0;
+    padding: 0;
+    background: var(--faf-chrome);
+    border: 0;
+}
+
+vaadin-app-layout::part(drawer) {
+    background: #121212;
+    border-inline-end: 1px solid var(--faf-line);
+}
+
+vaadin-app-layout .site-header {
+    padding-left: 1.25rem;
+}
+
+vaadin-drawer-toggle {
+    margin: 0;
+    color: var(--faf-text);
+}
+
+/* The menu is always visible where there is room for it. */
+@media (min-width: 800px) {
+    vaadin-drawer-toggle {
+        display: none;
+    }
+}
+
+@media (max-width: 40rem) {
+    .ucp-page vaadin-button {
+        max-width: 100%;
+        height: auto;
+        white-space: normal;
+    }
+
+    .ucp-page vaadin-button::part(label) {
+        white-space: normal;
+    }
+
+    .site-header {
+        gap: 0.75rem;
+    }
+
+    vaadin-app-layout .site-header h1 {
+        display: none;
+    }
+}
+
+vaadin-side-nav {
+    margin: 1.5rem 0 0;
+    padding: 0;
+}
+
+vaadin-side-nav::part(label) {
+    padding: 0 1.25rem 0.35rem;
+    color: var(--faf-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+vaadin-side-nav-item::part(link) {
+    padding: 0.5rem 1.25rem;
+    font-weight: 500;
+}
+
+vaadin-side-nav-item::part(content) {
+    border-radius: 0;
+}
+
+vaadin-side-nav-item:hover::part(content) {
+    background: var(--lumo-contrast-5pct);
+}
+
+vaadin-side-nav-item[current]::part(content) {
+    background: var(--faf-raised);
+    box-shadow: inset 3px 0 var(--faf-orange);
+}
+
+.ucp-logout {
+    margin: 1.5rem 1.25rem;
+    align-self: flex-start;
+}
+
+.ucp-page {
+    --page-padding: clamp(1rem, 3vw, 2.5rem);
+    box-sizing: border-box;
+    height: auto;
+    min-height: 100%;
+    padding: 0 var(--page-padding) 4rem;
+}
+
+/* The heading sits on a black band, as on the website. */
+.ucp-page > h2:first-child {
+    box-sizing: border-box;
+    width: calc(100% + 2 * var(--page-padding));
+    margin: 0 calc(-1 * var(--page-padding)) 1rem;
+    padding: 1.75rem var(--page-padding);
+    background: var(--faf-chrome);
+    font-size: clamp(1.8rem, 1.5rem + 1.3vw, 2.5rem);
+}
+
+.ucp-page > vaadin-text-field,
+.ucp-page > vaadin-email-field,
+.ucp-page > vaadin-password-field {
+    max-width: 30rem;
+}
+
+.ucp-section {
+    max-width: 44rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--faf-line);
+}
+
+.ucp-section h3 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.account-data {
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) minmax(0, 2.5fr);
+    width: 100%;
+    max-width: 44rem;
+    margin: 0;
+}
+
+.account-data > * {
+    display: flex;
+    align-items: center;
+    min-height: 3.4rem;
+    margin: 0;
+    border-bottom: 1px solid var(--faf-line);
+    overflow-wrap: anywhere;
+}
+
+.account-data dt {
+    color: var(--faf-muted);
+}
+
+.avatar-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.avatar-choice {
+    box-sizing: border-box;
+    width: 10rem;
+    height: auto;
+    min-height: 8rem;
+    margin: 0;
+    padding: 1rem 0.75rem 0.75rem;
+    background: var(--faf-raised);
+    font-size: var(--lumo-font-size-s);
+    font-weight: 500;
+    text-align: center;
+}
+
+.avatar-choice::part(label) {
+    padding: 0;
+    white-space: normal;
+}
+
+.avatar-choice[aria-pressed='true'] {
+    box-shadow: inset 0 3px var(--faf-orange);
+}
+
+.avatar-image img {
+    display: block;
+    width: 120px;
+    height: 60px;
+    object-fit: contain;
+}
+
+.avatar-image span {
+    color: var(--faf-muted);
+}
+
+.avatar-choice .avatar-image {
+    display: flex;
+    align-items: center;
+    height: 60px;
+    justify-content: center;
+}
+
+vaadin-grid {
+    --vaadin-grid-cell-background: var(--faf-ground);
+    border: 0;
+    border-top: 1px solid var(--faf-line);
+}
+
+vaadin-grid::part(header-cell) {
+    color: var(--faf-muted);
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+/* Login, registration and everything else that is a single form. */
+
 .background {
+    background-color: #121212;
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
     min-height: 100vh;
 }
 
-::part(input-field) {
-    background-color: var(--lumo-contrast-10pct);
+.main-card {
+    box-sizing: border-box;
+    width: min(34rem, calc(100% - 2rem));
+    margin: clamp(1rem, 8vh, 5rem) auto;
+    padding: 2rem clamp(1.25rem, 5vw, 2.5rem);
+    background: var(--faf-ground);
 }
 
-.main-card ::part(input-field) {
-    background-color: white;
+.main-card > * {
+    width: 100%;
+    max-width: none;
 }
 
-.main-card vaadin-text-field[readonly]::part(input-field) {
-    background-color: #dddddd;
+.main-card > vaadin-vertical-layout {
+    gap: 0.75rem;
 }
 
-input {
-    outline: none;
+#form-header {
+    margin-bottom: 0.5rem;
+}
+
+#form-header img {
+    width: 3.5rem;
+    height: 3.5rem;
+}
+
+#form-header h2 {
+    margin: 0;
+    font-size: 1.8rem;
+}
+
+vaadin-login-form::part(form) {
+    width: 100%;
+    padding: 0;
+    background: transparent;
+}
+
+/* Its heading can only be reached through the theme. */
+vaadin-login-form {
+    --lumo-font-size-xxl: clamp(1.3rem, 5.6vw, 1.8rem);
+}
+
+.error,
+.device-info,
+.oauth-scope {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0.35rem 0;
+    padding: 0.8rem 1rem;
+    background: var(--faf-raised);
+    border-left: 4px solid var(--faf-muted);
 }
 
 .error {
-    background-color: white;
-    border: 1px solid var(--lumo-primary-color);
-    font-weight: bold;
-    color: var(--lumo-primary-color);
-    padding: 0.5rem;
     margin: 1rem 0;
+    border-color: var(--faf-red);
+    font-weight: bold;
 }
 
 .error-info {
     font-weight: normal;
+}
+
+.device-info {
+    margin: 1rem 0;
 }
 
 .device-user-code input {
@@ -50,111 +477,9 @@ input {
     font-size: 1.25rem;
 }
 
-.device-info {
-    box-sizing: border-box;
-    background-color: white;
-    border: 1px solid var(--lumo-primary-color);
-    border-radius: var(--lumo-border-radius-m);
-    color: var(--lumo-header-text-color);
-    padding: 0.5rem;
-    margin: 1rem 0;
-}
-
-header {
-    background-color: #111111;
-    color: white;
-    padding: 0;
-    display: flex;
-    flex-flow: row nowrap;
-    justify-content: center;
-}
-
-#leftheader {
-    flex-basis: 100%;
-    text-align: left;
-}
-
-#leftheader img {
-    position: relative;
-    height: 62px;
-    float: left;
-    border-radius: 50%;
-    box-shadow: 0 0 25px rgba(0, 0, 0, 0.1);
-    margin: 0 1rem -1rem 0;
-}
-
-#leftheader h1 {
-    color: white;
-    padding: 0;
-}
-
-#rightheader {
-    flex-basis: 50%;
-    text-align: right;
-}
-
-#rightheader p {
-    margin-right: 0.5rem;
-}
-
-.main-card {
-    border-radius: 2px;
-    max-width: min(80%, 30rem);
-    margin: 3rem auto;
-    background-color: rgba(220, 220, 220, 0.8);
-    box-shadow: 3px 4px 5px 5px rgba(0, 0, 0, 0.2);
-    padding: 25px 50px;
-}
-
-#form-header {
-    display: flex;
-    flex-flow: row nowrap;
-    justify-content: flex-start;
-    gap: 1.5rem;
-    margin-bottom: 1rem;
-}
-
-#form-header-left {
-    flex-basis: 35%;
-    align-self: center;
-    text-align: center;
-}
-
-#form-header img {
-    width: 100px;
-    height: 100px;
-}
-
-#form-header-right {
-    flex-basis: 65%;
-    font-weight: bolder;
-    font-size: 1.8rem;
-    text-align: left;
-    margin: auto 0;
-}
-
-a, a:visited {
-    color: black;
-    text-decoration: underline dotted black;
-}
-
-a:hover {
-    color: #d32a0e;
-}
-
-.oauth-scope {
-    width: 100%;
-    background-color: white;
-    border: 1px solid var(--lumo-primary-color);
-    border-left: 5px solid var(--lumo-primary-color);
-    padding: 0.5rem;
-    margin: 5px 0;
-    border-radius: 5px;
-}
-
 .pipe-separated li {
     padding: 0 0.5rem;
-    border-left: 1px solid black;
+    border-left: 1px solid var(--faf-line);
 }
 
 .pipe-separated li:first-of-type {
@@ -162,29 +487,28 @@ a:hover {
 }
 
 #scope-header {
-    padding: 1rem 0 0 0 ;
+    padding: 1rem 0 0 0;
     margin: 0;
     font-weight: bold;
     font-size: 1.2rem;
 }
 
-/* Tooltip container */
+.policy-link {
+    padding-left: 5px;
+}
+
 .tooltip {
     position: relative;
     display: inline-block;
 }
 
-/* Tooltip text */
 .tooltip .tooltiptext {
     visibility: hidden;
     width: 120px;
-    background-color: black;
-    color: #fff;
+    background-color: var(--faf-chrome);
+    color: var(--faf-text);
     text-align: center;
     padding: 5px;
-    border-radius: 6px;
-
-    /* Position the tooltip */
     position: absolute;
     z-index: 1;
     top: 100%;
@@ -192,28 +516,22 @@ a:hover {
     margin-left: -60px;
 }
 
-/* Show the tooltip text when you mouse over the tooltip container */
 .tooltip:hover .tooltiptext {
     visibility: visible;
 }
 
-.policy-link {
-    padding-left: 5px;
+/* Friends and foes */
+
+.friends-foes-add {
+    flex-wrap: wrap;
 }
 
-.policy-checkbox::part(checkbox) {
-    border: 1px solid white;
-    border-radius: 2px; /* Optional: makes it look cleaner */
-    box-sizing: border-box; /* Ensures padding doesn't push border out */
-}
-
-vaadin-login-form::part(form) {
-    background-color: transparent;
+.friends-foes-add vaadin-text-field {
+    flex: 1 1 14rem;
 }
 
 .friends-foes-section {
-    border: 1px solid var(--lumo-contrast-20pct);
-    border-radius: var(--lumo-border-radius-l);
+    padding: 1rem 0 0;
 }
 
 .friends-foes-list {
@@ -223,7 +541,10 @@ vaadin-login-form::part(form) {
 
 .friends-foes-row {
     padding: var(--lumo-space-xs) 0;
+    border-bottom: 1px solid var(--faf-line);
 }
+
+/* Ban history */
 
 .ban-history-grid::part(cell) {
     padding-block: var(--lumo-space-s);
@@ -239,40 +560,23 @@ vaadin-login-form::part(form) {
     justify-content: center;
     width: 2.5rem;
     height: 2.2rem;
-    border: 1px solid rgba(234, 47, 16, 0.25);
-    border-radius: var(--lumo-border-radius-m);
-    background: rgba(234, 47, 16, 0.08);
-    color: var(--lumo-primary-color);
     cursor: var(--lumo-clickable-cursor);
     --vaadin-icon-size: 1.3rem;
     --vaadin-icon-visual-size: 1.3rem;
-    transition:
-            background-color 150ms ease,
-            border-color 150ms ease;
 }
 
 .ban-expand-button:hover {
-    background: rgba(234, 47, 16, 0.18);
-    border-color: var(--lumo-primary-color);
+    background: var(--faf-raised);
 }
 
 .ban-details {
-    background: var(--lumo-contrast-5pct);
-    border-radius: var(--lumo-border-radius-m);
-    border-left: 4px solid var(--lumo-contrast-40pct);
+    background: var(--faf-raised);
+    border-left: 4px solid var(--faf-muted);
     max-width: 40rem;
 }
 
 .ban-details.ban-status-active {
-    border-left-color: var(--lumo-error-color);
-}
-
-.ban-details.ban-status-revoked {
-    border-left-color: var(--lumo-success-color);
-}
-
-.ban-details.ban-status-expired {
-    border-left-color: var(--lumo-contrast-40pct);
+    border-left-color: var(--faf-red);
 }
 
 .ban-details-row {
@@ -294,17 +598,13 @@ vaadin-login-form::part(form) {
 
 .ban-status-badge {
     font-weight: 600;
+    color: var(--faf-muted);
 }
 
 .ban-status-badge.ban-status-active {
-    color: var(--lumo-error-color);
+    color: var(--faf-red);
 }
 
 .ban-status-badge.ban-status-revoked {
-    color: var(--lumo-success-color);
+    color: var(--lumo-success-text-color);
 }
-
-.ban-status-badge.ban-status-expired {
-    color: var(--lumo-secondary-text-color);
-}
-
