@@ -34,7 +34,7 @@ class CloudflareHmacControllerTest {
                 .get("/lobby/access")
                 .then()
                 .statusCode(200)
-                .body("accessUrl", matchesRegex("${lobby.accessUri()}\\?${lobby.accessParam()}=\\d{10}-.{43,}"))
+                .body("accessUrl", matchesRegex("wss://ws.faforever.com\\?${lobby.accessParam()}=\\d{10}-.{43,}"))
         }
 
         @Test
@@ -84,7 +84,7 @@ class CloudflareHmacControllerTest {
                 .get("/replay/access")
                 .then()
                 .statusCode(200)
-                .body("accessUrl", matchesRegex("${replay.accessUri()}\\?${replay.accessParam()}=\\d{10}-.{43,}"))
+                .body("accessUrl", matchesRegex("wss://replay-ws.faforever.com\\?${replay.accessParam()}=\\d{10}-.{43,}"))
         }
 
         @Test
@@ -134,7 +134,7 @@ class CloudflareHmacControllerTest {
                 .get("/chat/access")
                 .then()
                 .statusCode(200)
-                .body("accessUrl", matchesRegex("${chat.accessUri()}\\?${chat.accessParam()}=\\d{10}-.{43,}"))
+                .body("accessUrl", matchesRegex("wss://chat.faforever.com\\?${chat.accessParam()}=\\d{10}-.{43,}"))
         }
 
         @Test

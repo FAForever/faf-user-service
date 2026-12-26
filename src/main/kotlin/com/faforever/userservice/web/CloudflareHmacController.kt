@@ -1,18 +1,16 @@
 package com.faforever.userservice.web
 
 import com.faforever.userservice.backend.cloudflare.CloudflareService
-import com.faforever.userservice.backend.region.RegionService
 import com.faforever.userservice.backend.security.FafRole
 import com.faforever.userservice.backend.security.HmacService
 import com.faforever.userservice.backend.security.OAuthScope
+import com.faforever.userservice.backend.url.FafUrls
 import com.faforever.userservice.config.FafProperties
 import io.quarkus.security.PermissionsAllowed
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.Path
-import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.UriBuilder
-import jakarta.ws.rs.core.UriInfo
 import java.net.URI
 
 @Path("")
@@ -21,7 +19,7 @@ class CloudflareHmacController(
     val cloudflareService: CloudflareService,
     val hmacService: HmacService,
     val fafProperties: FafProperties,
-    val regionService: RegionService,
+    val fafUrls: FafUrls,
 ) {
 
     data class HmacAccess(
@@ -35,9 +33,9 @@ class CloudflareHmacController(
     @GET
     @Path("/lobby/access")
     @PermissionsAllowed("${FafRole.USER}:${OAuthScope.LOBBY}")
-    fun getLobbyAccess(@Context uriInfo: UriInfo): HmacAccess {
+    fun getLobbyAccess(): HmacAccess {
         val lobby = fafProperties.lobby()
-        val accessUri = regionalAccessUri(lobby, uriInfo)
+        val accessUri = fafUrls.lobbyAccessUri()
         val token = cloudflareService.generateCloudFlareHmacToken(
             accessUri,
             lobby.secret(),
@@ -51,9 +49,9 @@ class CloudflareHmacController(
     @GET
     @Path("/replay/access")
     @PermissionsAllowed("${FafRole.USER}:${OAuthScope.LOBBY}")
-    fun getReplayAccess(@Context uriInfo: UriInfo): HmacAccess {
+    fun getReplayAccess(): HmacAccess {
         val replay = fafProperties.replay()
-        val accessUri = regionalAccessUri(replay, uriInfo)
+        val accessUri = fafUrls.replayAccessUri()
         val token = cloudflareService.generateCloudFlareHmacToken(
             accessUri,
             replay.secret(),
@@ -67,9 +65,9 @@ class CloudflareHmacController(
     @GET
     @Path("/chat/access")
     @PermissionsAllowed("${FafRole.USER}:${OAuthScope.LOBBY}")
-    fun getChatAccess(@Context uriInfo: UriInfo): HmacAccess {
+    fun getChatAccess(): HmacAccess {
         val chat = fafProperties.chat()
-        val accessUri = regionalAccessUri(chat, uriInfo)
+        val accessUri = fafUrls.chatAccessUri()
         val token = cloudflareService.generateCloudFlareHmacToken(
             accessUri,
             chat.secret(),
@@ -79,9 +77,6 @@ class CloudflareHmacController(
 
         return HmacAccess(accessUrl)
     }
-
-    private fun regionalAccessUri(config: FafProperties.CloudflareHmacConfig, uriInfo: UriInfo): URI =
-        URI.create(regionService.localize(config.accessUri().toString(), uriInfo.requestUri.host))
 
     @GET
     @Path("/challenge/token")

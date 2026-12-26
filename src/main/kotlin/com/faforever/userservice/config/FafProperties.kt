@@ -4,8 +4,6 @@ import io.smallrye.config.ConfigMapping
 import io.smallrye.config.WithDefault
 import io.smallrye.config.WithName
 import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.NotNull
-import java.net.URI
 import java.util.Optional
 
 @ConfigMapping(prefix = "faf")
@@ -16,9 +14,22 @@ interface FafProperties {
     fun environment(): Optional<String>
 
     /**
+     * The main domain, for instance `faforever.com`. It replaces `{domain}` in the URLs that
+     * [com.faforever.userservice.backend.url.FafUrls] hands out, unless the request came in on a regional domain.
+     */
+    @NotBlank
+    fun domain(): String
+
+    /**
      * The regions FAF is reachable in besides its main domain. For instance `ru` for `user.ru.faforever.com`.
      */
     fun regions(): Optional<List<String>>
+
+    @NotBlank
+    fun websiteUrl(): String
+
+    @NotBlank
+    fun contentUrl(): String
 
     /**
      * Define the header, where to pick the real ip address from. For regular reverse proxies such as nginx or Traefik,
@@ -72,8 +83,8 @@ interface FafProperties {
         @NotBlank
         fun accessParam(): String
 
-        @NotNull
-        fun accessUri(): URI
+        @NotBlank
+        fun accessUri(): String
     }
 
     interface Irc {

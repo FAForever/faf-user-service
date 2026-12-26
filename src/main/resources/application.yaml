@@ -1,13 +1,18 @@
 faf:
   self-url: ${SELF_URL:http://localhost:8080}
   environment: ${FAF_ENVIRONMENT}
+  # Replaces {domain} in the URLs below. Requests on a regional domain get that one instead.
+  # The closing brace needs a backslash inside of ${...}
+  domain: ${FAF_DOMAIN:faforever.com}
   regions: ${FAF_REGIONS:}
+  website-url: ${WEBSITE_URL:https://www.{domain\}}
+  content-url: ${CONTENT_URL:https://content.{domain\}}
   real-ip-header: ${REAL_IP_HEADER:X-Real-Ip}
   hydra-base-url: ${HYDRA_BASE_ADMIN_URL:http://localhost:4445}
   account:
-    password-reset-url: ${faf.self-url}/recover-account
-    register-account-url: ${faf.self-url}/register
-    account-link-url: ${ACCOUNT_LINK_URL:`https://www.faforever.com/account/link`}
+    password-reset-url: /recover-account
+    register-account-url: /register
+    account-link-url: ${ACCOUNT_LINK_URL:https://www.{domain\}/account/link}
     registration:
       activation-url-format: ${faf.self-url}/register/activate?token=%s
       subject: ${REGISTRATION_EMAIL_SUBJECT:FAF user registration}
@@ -16,9 +21,9 @@ faf:
       email-taken-subject: ${EMAIL_TAKEN_SUBJECT:Account exists notice}
       welcome-mail-template-path: ${WELCOME_MAIL_TEMPLATE_PATH:/config/mail/welcome-to-faf.html}
       email-taken-mail-template-path: ${EMAIL_TAKEN_MAIL_TEMPLATE_PATH:/config/mail/email-taken.html}
-      terms-of-service-url: ${FAF_TERMS_OF_SERVICE:https://faforever.com/tos}
-      privacy-statement-url: ${FAF_PRIVACY_STATEMENT:https://faforever.com/privacy}
-      rules-url: ${FAF_RULES:https://faforever.com/rules}
+      terms-of-service-url: ${FAF_TERMS_OF_SERVICE:https://{domain\}/tos}
+      privacy-statement-url: ${FAF_PRIVACY_STATEMENT:https://{domain\}/privacy}
+      rules-url: ${FAF_RULES:https://{domain\}/rules}
     password-reset:
       password-reset-url-format: ${faf.self-url}/recover-account/set-password?token=%s
       password-reset-initiate-email-url-format: ${faf.self-url}/recover-account/email?identifier=%s

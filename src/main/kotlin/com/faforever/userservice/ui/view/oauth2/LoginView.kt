@@ -4,9 +4,9 @@ import com.faforever.userservice.backend.account.LoginResult
 import com.faforever.userservice.backend.hydra.HydraService
 import com.faforever.userservice.backend.hydra.LoginResponse
 import com.faforever.userservice.backend.hydra.NoChallengeException
-import com.faforever.userservice.backend.region.RegionService
 import com.faforever.userservice.backend.security.VaadinIpService
 import com.faforever.userservice.backend.tos.TosService
+import com.faforever.userservice.backend.url.FafUrls
 import com.faforever.userservice.config.FafProperties
 import com.faforever.userservice.ui.component.FontAwesomeIcon
 import com.faforever.userservice.ui.component.LogoHeader
@@ -44,19 +44,14 @@ class LoginView(
     private val hydraService: HydraService,
     private val vaadinIpService: VaadinIpService,
     private val fafProperties: FafProperties,
+    private val fafUrls: FafUrls,
     private val tosService: TosService,
-    private val regionService: RegionService,
 ) : CompactVerticalLayout(), BeforeEnterObserver {
 
     private val footer = VerticalLayout().apply {
-        val passwordReset = Anchor(
-            regionService.localizeForPage(fafProperties.account().passwordResetUrl()),
-            getTranslation("login.forgotPassword"),
-        )
-        val registerAccount = Anchor(
-            regionService.localizeForPage(fafProperties.account().registerAccountUrl()),
-            getTranslation("login.registerAccount"),
-        )
+        val passwordReset = Anchor(fafProperties.account().passwordResetUrl(), getTranslation("login.forgotPassword"))
+        val registerAccount =
+            Anchor(fafProperties.account().registerAccountUrl(), getTranslation("login.registerAccount"))
 
         val links = HorizontalLayout(passwordReset, registerAccount).apply {
             addClassNames("pipe-separated")
@@ -152,8 +147,7 @@ class LoginView(
             isCloseOnOutsideClick = false
         }
 
-        val termsUrl = regionService.localizeForPage(fafProperties.account().registration().termsOfServiceUrl())
-        val iframe = IFrame(termsUrl).apply {
+        val iframe = IFrame(fafUrls.termsOfServiceUrl()).apply {
             width = "100%"
             height = "90%"
         }
@@ -213,8 +207,7 @@ class LoginView(
             is LoginResult.UserNoGameOwnership -> {
                 header.setTitle(getTranslation("verification.title"))
                 errorMessage.text =
-                    getTranslation("verification.reason") + " " +
-                        regionService.localizeForPage(fafProperties.account().accountLinkUrl())
+                    getTranslation("verification.reason") + " " + fafUrls.accountLinkUrl()
             }
 
             is LoginResult.TechnicalError -> {

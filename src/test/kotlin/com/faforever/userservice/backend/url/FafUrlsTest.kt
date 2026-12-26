@@ -1,0 +1,39 @@
+package com.faforever.userservice.backend.url
+
+import io.quarkus.test.InjectMock
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
+import org.hamcrest.MatcherAssert.assertThat
+import org.hamcrest.Matchers.equalTo
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.mockito.Mockito.`when`
+import java.net.URI
+
+@QuarkusTest
+class FafUrlsTest {
+
+    @InjectMock
+    private lateinit var requestDomain: RequestDomain
+
+    @Inject
+    private lateinit var fafUrls: FafUrls
+
+    @BeforeEach
+    fun setUp() {
+        `when`(requestDomain.name).thenReturn("ru.faforever.com")
+    }
+
+    @Test
+    fun `urls are on the domain of the request`() {
+        assertThat(fafUrls.lobbyAccessUri(), equalTo(URI.create("wss://ws.ru.faforever.com")))
+        assertThat(fafUrls.replayAccessUri(), equalTo(URI.create("wss://replay-ws.ru.faforever.com")))
+        assertThat(fafUrls.chatAccessUri(), equalTo(URI.create("wss://chat.ru.faforever.com")))
+        assertThat(fafUrls.accountLinkUrl(), equalTo("https://www.ru.faforever.com/account/link"))
+        assertThat(fafUrls.termsOfServiceUrl(), equalTo("https://ru.faforever.com/tos"))
+        assertThat(fafUrls.privacyStatementUrl(), equalTo("https://ru.faforever.com/privacy"))
+        assertThat(fafUrls.rulesUrl(), equalTo("https://ru.faforever.com/rules"))
+        assertThat(fafUrls.websiteUrl(), equalTo("https://www.ru.faforever.com"))
+        assertThat(fafUrls.contentUrl("/a.jpg"), equalTo("https://content.ru.faforever.com/a.jpg"))
+    }
+}
