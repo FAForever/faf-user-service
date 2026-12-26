@@ -57,8 +57,7 @@ class UcpChangePasswordView(
     private val binder = Binder(PasswordConfirmation::class.java)
 
     init {
-        setPadding(true)
-        setSizeFull()
+        addClassName("ucp-page")
         add(
             H2(getTranslation("ucp.nav.changePassword")),
             Paragraph(getTranslation("ucp.changePassword.description")),

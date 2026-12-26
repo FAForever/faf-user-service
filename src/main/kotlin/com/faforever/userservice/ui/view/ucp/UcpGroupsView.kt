@@ -27,8 +27,7 @@ class UcpGroupsView(
     }
 
     init {
-        setPadding(true)
-        setSizeFull()
+        addClassName("ucp-page")
         add(H2(getTranslation("ucp.nav.groups")))
         add(groupsGrid)
     }

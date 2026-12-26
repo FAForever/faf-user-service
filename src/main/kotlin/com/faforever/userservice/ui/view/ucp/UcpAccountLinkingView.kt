@@ -8,6 +8,7 @@ import com.faforever.userservice.ui.layout.UcpLayout
 import com.vaadin.flow.component.Component
 import com.vaadin.flow.component.HtmlComponent
 import com.vaadin.flow.component.button.Button
+import com.vaadin.flow.component.button.ButtonVariant
 import com.vaadin.flow.component.html.Div
 import com.vaadin.flow.component.html.H2
 import com.vaadin.flow.component.html.H3
@@ -49,7 +50,7 @@ class UcpAccountLinkingView(
     }
 
     init {
-        setPadding(true)
+        addClassName("ucp-page")
         add(
             H2(getTranslation("ucp.nav.accountLinking")),
             Paragraph(getTranslation("ucp.accountLinking.description")),
@@ -149,6 +150,7 @@ class UcpAccountLinkingView(
                 ).addThemeVariants(NotificationVariant.LUMO_ERROR)
             }
         }
+        verifyButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY)
         return VerticalLayout(usernameField, tokenHint, instructions, verifyButton).apply {
             isPadding = false
             isSpacing = true
@@ -344,10 +346,7 @@ class UcpAccountLinkingView(
 
     private fun serviceCard(title: String, content: Component): Component =
         VerticalLayout(H3(title), content).apply {
-            isPadding = true
-            isSpacing = true
-            maxWidth = "32rem"
-            style.set("border", "1px solid var(--lumo-contrast-20pct)")
-            style.set("border-radius", "var(--lumo-border-radius-l)")
+            addClassName("ucp-section")
+            isPadding = false
         }
 }
