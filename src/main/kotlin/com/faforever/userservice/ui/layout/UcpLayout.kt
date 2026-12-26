@@ -1,6 +1,7 @@
 package com.faforever.userservice.ui.layout
 
 import com.faforever.userservice.backend.ucp.UcpSessionService
+import com.faforever.userservice.ui.component.SiteHeader
 import com.faforever.userservice.ui.view.ucp.UcpAccountDataView
 import com.faforever.userservice.ui.view.ucp.UcpAccountLinkingView
 import com.faforever.userservice.ui.view.ucp.UcpAvatarsView
@@ -17,11 +18,6 @@ import com.vaadin.flow.component.UI
 import com.vaadin.flow.component.applayout.AppLayout
 import com.vaadin.flow.component.applayout.DrawerToggle
 import com.vaadin.flow.component.button.Button
-import com.vaadin.flow.component.button.ButtonVariant
-import com.vaadin.flow.component.html.H1
-import com.vaadin.flow.component.icon.VaadinIcon
-import com.vaadin.flow.component.orderedlayout.FlexComponent
-import com.vaadin.flow.component.orderedlayout.VerticalLayout
 import com.vaadin.flow.component.sidenav.SideNav
 import com.vaadin.flow.component.sidenav.SideNavItem
 import com.vaadin.flow.router.RouterLayout
@@ -36,47 +32,38 @@ class UcpLayout(
     RouterLayout {
 
     init {
-        val toggle = DrawerToggle()
-        val title = H1(getTranslation("ucp.title"))
-        title.style.set("margin", "0")
-        title.style.set("font-size", "var(--lumo-font-size-l)")
-        addToNavbar(true, toggle, title)
+        addToNavbar(SiteHeader(getTranslation("ucp.title"), DrawerToggle()))
 
-        val nav = SideNav()
-        nav.addItem(navItem("ucp.nav.accountData", VaadinIcon.USER_CARD, UcpAccountDataView::class.java))
-        nav.addItem(navItem("ucp.nav.changeUsername", VaadinIcon.EDIT, UcpChangeUsernameView::class.java))
-        nav.addItem(navItem("ucp.nav.changeEmail", VaadinIcon.ENVELOPE, UcpChangeEmailView::class.java))
-        nav.addItem(navItem("ucp.nav.changePassword", VaadinIcon.KEY, UcpChangePasswordView::class.java))
-        nav.addItem(navItem("ucp.nav.accountLinking", VaadinIcon.LINK, UcpAccountLinkingView::class.java))
-        nav.addItem(navItem("ucp.nav.friendsFoes", VaadinIcon.MALE, UcpFriendsFoesView::class.java))
-        nav.addItem(navItem("ucp.nav.avatars", VaadinIcon.PICTURE, UcpAvatarsView::class.java))
-        nav.addItem(navItem("ucp.nav.permissions", VaadinIcon.KEY_O, UcpPermissionsView::class.java))
-        nav.addItem(navItem("ucp.nav.groups", VaadinIcon.GROUP, UcpGroupsView::class.java))
-        nav.addItem(navItem("ucp.nav.banHistory", VaadinIcon.BAN, UcpBanHistoryView::class.java))
-        nav.addItem(navItem("ucp.nav.deleteAccount", VaadinIcon.EXIT_O, UcpDeleteAccountView::class.java))
-        addToDrawer(nav)
-
-        val logout =
+        addToDrawer(
+            navGroup(
+                "ucp.nav.group.account",
+                "ucp.nav.accountData" to UcpAccountDataView::class.java,
+                "ucp.nav.changeUsername" to UcpChangeUsernameView::class.java,
+                "ucp.nav.changeEmail" to UcpChangeEmailView::class.java,
+                "ucp.nav.changePassword" to UcpChangePasswordView::class.java,
+                "ucp.nav.accountLinking" to UcpAccountLinkingView::class.java,
+                "ucp.nav.deleteAccount" to UcpDeleteAccountView::class.java,
+            ),
+            navGroup(
+                "ucp.nav.group.community",
+                "ucp.nav.avatars" to UcpAvatarsView::class.java,
+                "ucp.nav.friendsFoes" to UcpFriendsFoesView::class.java,
+            ),
+            navGroup(
+                "ucp.nav.group.status",
+                "ucp.nav.banHistory" to UcpBanHistoryView::class.java,
+                "ucp.nav.groups" to UcpGroupsView::class.java,
+                "ucp.nav.permissions" to UcpPermissionsView::class.java,
+            ),
             Button(getTranslation("ucp.logout")) {
                 UI.getCurrent().page.setLocation("/ucp/login")
                 ucpSessionService.logout()
-            }.apply {
-                setWidthFull()
-                addThemeVariants(ButtonVariant.LUMO_TERTIARY)
-                prefixComponent = VaadinIcon.SIGN_OUT.create()
-            }
-        val logoutWrap =
-            VerticalLayout(logout).apply {
-                setPadding(false)
-                setWidthFull()
-                alignItems = FlexComponent.Alignment.STRETCH
-            }
-        addToDrawer(logoutWrap)
+            }.apply { addClassName("ucp-logout") },
+        )
     }
 
-    private fun navItem(i18nKey: String, icon: VaadinIcon, target: Class<out Component>): SideNavItem {
-        val item = SideNavItem(getTranslation(i18nKey), target)
-        item.prefixComponent = icon.create()
-        return item
-    }
+    private fun navGroup(labelKey: String, vararg items: Pair<String, Class<out Component>>): SideNav =
+        SideNav(getTranslation(labelKey)).apply {
+            items.forEach { (key, view) -> addItem(SideNavItem(getTranslation(key), view)) }
+        }
 }
