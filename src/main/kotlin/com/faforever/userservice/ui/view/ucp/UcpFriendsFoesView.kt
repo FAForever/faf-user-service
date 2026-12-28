@@ -54,13 +54,13 @@ class UcpFriendsFoesView(
     private val foesList = friendOrFoeList()
 
     init {
-        setPadding(true)
-        setSizeFull()
+        addClassName("ucp-page")
 
         add(H2(getTranslation("ucp.nav.friendsFoes")))
 
         add(
             HorizontalLayout(usernameField, addFriendButton, addFoeButton).apply {
+                addClassName("friends-foes-add")
                 setWidthFull()
                 alignItems = FlexComponent.Alignment.BASELINE
                 setFlexGrow(1.0, usernameField)

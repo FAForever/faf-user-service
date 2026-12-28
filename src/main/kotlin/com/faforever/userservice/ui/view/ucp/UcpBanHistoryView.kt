@@ -48,7 +48,7 @@ class UcpBanHistoryView(
     private val historyBansGrid = createBansGrid(getTranslation("ucp.banHistory.noHistoryBans"))
 
     init {
-        setPadding(true)
+        addClassName("ucp-page")
         add(
             H2(getTranslation("ucp.nav.banHistory")),
             activeBansTitle,
@@ -114,7 +114,7 @@ class UcpBanHistoryView(
 
             addColumn { getLevelLabel(it.level) }
                 .setHeader(getTranslation("ucp.banHistory.column.level"))
-                .setWidth("5rem")
+                .setWidth("6rem")
                 .setFlexGrow(0)
 
             addComponentColumn { ban ->
@@ -133,7 +133,7 @@ class UcpBanHistoryView(
 
             addColumn { formatDateTime(it.createTime) }
                 .setHeader(getTranslation("ucp.banHistory.column.dateIssued"))
-                .setWidth("11rem")
+                .setWidth("12rem")
                 .setFlexGrow(0)
 
             addComponentColumn { ban ->
