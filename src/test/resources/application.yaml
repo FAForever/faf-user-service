@@ -1,4 +1,11 @@
 faf:
+  regions: eu,ru
+  lobby:
+    access-uri: wss://ws.{domain}
+  replay:
+    access-uri: wss://replay-ws.{domain}
+  chat:
+    access-uri: wss://chat.{domain}
   altcha:
     enabled: true
     hmac-key: test-hmac-key

@@ -83,7 +83,7 @@ class UcpLoginView(
         }
         addForgotPasswordListener { e ->
             e.source.ui.ifPresent { ui ->
-                ui.navigate(fafProperties.account().passwordResetUrl())
+                ui.page.setLocation(fafProperties.account().passwordResetUrl())
             }
         }
     }

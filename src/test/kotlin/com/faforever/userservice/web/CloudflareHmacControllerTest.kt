@@ -14,6 +14,8 @@ import jakarta.inject.Inject
 import org.hamcrest.Matchers.matchesRegex
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 @QuarkusTest
 @TestHTTPEndpoint(CloudflareHmacController::class)
@@ -32,7 +34,7 @@ class CloudflareHmacControllerTest {
                 .get("/lobby/access")
                 .then()
                 .statusCode(200)
-                .body("accessUrl", matchesRegex("${lobby.accessUri()}\\?${lobby.accessParam()}=\\d{10}-.{43,}"))
+                .body("accessUrl", matchesRegex("wss://ws.faforever.com\\?${lobby.accessParam()}=\\d{10}-.{43,}"))
         }
 
         @Test
@@ -82,7 +84,7 @@ class CloudflareHmacControllerTest {
                 .get("/replay/access")
                 .then()
                 .statusCode(200)
-                .body("accessUrl", matchesRegex("${replay.accessUri()}\\?${replay.accessParam()}=\\d{10}-.{43,}"))
+                .body("accessUrl", matchesRegex("wss://replay-ws.faforever.com\\?${replay.accessParam()}=\\d{10}-.{43,}"))
         }
 
         @Test
@@ -132,7 +134,7 @@ class CloudflareHmacControllerTest {
                 .get("/chat/access")
                 .then()
                 .statusCode(200)
-                .body("accessUrl", matchesRegex("${chat.accessUri()}\\?${chat.accessParam()}=\\d{10}-.{43,}"))
+                .body("accessUrl", matchesRegex("wss://chat.faforever.com\\?${chat.accessParam()}=\\d{10}-.{43,}"))
         }
 
         @Test
@@ -169,6 +171,27 @@ class CloudflareHmacControllerTest {
         @Test
         fun cannotRetrieveAccessUrlUnAuthenticated() {
             RestAssured.get("/chat/access").then().statusCode(401)
+        }
+    }
+
+    @Nested
+    inner class RegionalAccessTest {
+        @ParameterizedTest
+        @CsvSource(
+            "lobby, user.ru.faforever.com, wss://ws.ru.faforever.com",
+            "replay, user.ru.faforever.com, wss://replay-ws.ru.faforever.com",
+            "chat, user.ru.faforever.com, wss://chat.ru.faforever.com",
+            "lobby, user.faforever.com, wss://ws.faforever.com",
+            "lobby, user.ru.example.org, wss://ws.faforever.com",
+        )
+        @TestSecurity(authorizationEnabled = false)
+        fun accessUrlIsInTheRegionOfTheRequest(service: String, host: String, expectedUrl: String) {
+            RestAssured.given()
+                .header("Host", host)
+                .get("/$service/access")
+                .then()
+                .statusCode(200)
+                .body("accessUrl", matchesRegex("$expectedUrl\\?verify=\\d{10}-.{43,}"))
         }
     }
 

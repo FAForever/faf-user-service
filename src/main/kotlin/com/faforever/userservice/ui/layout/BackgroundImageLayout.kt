@@ -1,5 +1,6 @@
 package com.faforever.userservice.ui.layout
 
+import com.faforever.userservice.backend.url.FafUrls
 import com.faforever.userservice.config.FafProperties
 import com.faforever.userservice.ui.component.FafLogo
 import com.vaadin.flow.component.Unit
@@ -15,28 +16,28 @@ import jakarta.enterprise.context.Dependent
 
 @AnonymousAllowed
 @Dependent
-class BackgroundImageLayout(backgroundHeader: BackgroundHeader) : CompactVerticalLayout(), RouterLayout {
+class BackgroundImageLayout(backgroundHeader: BackgroundHeader, fafUrls: FafUrls) : CompactVerticalLayout(), RouterLayout {
 
     companion object {
         val BACKGROUND_IMAGES = arrayOf(
-            "https://content.faforever.com/images/background/background-aeon-uef.jpg",
-            "https://content.faforever.com/images/background/background-aeon.jpg",
-            "https://content.faforever.com/images/background/background-cybran.jpg",
-            "https://content.faforever.com/images/background/background-seraphim.jpg",
-            "https://content.faforever.com/images/background/background-uef.jpg",
+            "/images/background/background-aeon-uef.jpg",
+            "/images/background/background-aeon.jpg",
+            "/images/background/background-cybran.jpg",
+            "/images/background/background-seraphim.jpg",
+            "/images/background/background-uef.jpg",
         )
     }
 
     init {
         addClassName("background")
-        style.set("background-image", "url(${BACKGROUND_IMAGES.random()})")
+        style.set("background-image", "url(${fafUrls.contentUrl(BACKGROUND_IMAGES.random())})")
 
         add(backgroundHeader)
     }
 }
 
 @Dependent
-class BackgroundHeader(fafProperties: FafProperties) : Header() {
+class BackgroundHeader(fafProperties: FafProperties, fafUrls: FafUrls) : Header() {
     init {
         setWidthFull()
         setHeight(50f, Unit.PIXELS)
@@ -44,7 +45,7 @@ class BackgroundHeader(fafProperties: FafProperties) : Header() {
         val leftHeader = Div()
         leftHeader.setId("leftheader")
 
-        val imageLink = Anchor("https://www.faforever.com", FafLogo())
+        val imageLink = Anchor(fafUrls.websiteUrl(), FafLogo())
         leftHeader.add(imageLink)
 
         val environment = fafProperties.environment()

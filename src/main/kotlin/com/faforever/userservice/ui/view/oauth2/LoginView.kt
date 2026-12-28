@@ -6,6 +6,7 @@ import com.faforever.userservice.backend.hydra.LoginResponse
 import com.faforever.userservice.backend.hydra.NoChallengeException
 import com.faforever.userservice.backend.security.VaadinIpService
 import com.faforever.userservice.backend.tos.TosService
+import com.faforever.userservice.backend.url.FafUrls
 import com.faforever.userservice.config.FafProperties
 import com.faforever.userservice.ui.component.FontAwesomeIcon
 import com.faforever.userservice.ui.component.LogoHeader
@@ -43,6 +44,7 @@ class LoginView(
     private val hydraService: HydraService,
     private val vaadinIpService: VaadinIpService,
     private val fafProperties: FafProperties,
+    private val fafUrls: FafUrls,
     private val tosService: TosService,
 ) : CompactVerticalLayout(), BeforeEnterObserver {
 
@@ -145,7 +147,7 @@ class LoginView(
             isCloseOnOutsideClick = false
         }
 
-        val iframe = IFrame(fafProperties.account().registration().termsOfServiceUrl()).apply {
+        val iframe = IFrame(fafUrls.termsOfServiceUrl()).apply {
             width = "100%"
             height = "90%"
         }
@@ -205,7 +207,7 @@ class LoginView(
             is LoginResult.UserNoGameOwnership -> {
                 header.setTitle(getTranslation("verification.title"))
                 errorMessage.text =
-                    getTranslation("verification.reason") + " " + fafProperties.account().accountLinkUrl()
+                    getTranslation("verification.reason") + " " + fafUrls.accountLinkUrl()
             }
 
             is LoginResult.TechnicalError -> {
