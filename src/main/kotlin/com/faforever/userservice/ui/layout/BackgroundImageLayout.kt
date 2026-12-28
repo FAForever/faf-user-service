@@ -27,22 +27,6 @@ class BackgroundImageLayout(fafProperties: FafProperties, fafUrls: FafUrls) : Co
         addClassName("background")
         style.set("background-image", "url(${fafUrls.contentUrl(BACKGROUND_IMAGES.random())})")
 
-        add(backgroundHeader)
-    }
-}
-
-@Dependent
-class BackgroundHeader(fafProperties: FafProperties, fafUrls: FafUrls) : Header() {
-    init {
-        setWidthFull()
-        setHeight(50f, Unit.PIXELS)
-
-        val leftHeader = Div()
-        leftHeader.setId("leftheader")
-
-        val imageLink = Anchor(fafUrls.websiteUrl(), FafLogo())
-        leftHeader.add(imageLink)
-
         val environment = fafProperties.environment()
             .filter { it.isNotBlank() }
             .map { "[${it.uppercase()}]" }
