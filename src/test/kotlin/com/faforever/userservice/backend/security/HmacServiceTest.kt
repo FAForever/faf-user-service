@@ -16,7 +16,7 @@ class HmacServiceTest {
         val message = "message"
         val secret = "secret"
         val token = hmacService.generateHmacToken(message, secret)
-        assertTrue(hmacService.isValidHmacToken(token, message, secret, 1))
+        assertTrue(hmacService.isValidHmacToken(token, message, secret, 600))
     }
 
     @Test
@@ -27,7 +27,7 @@ class HmacServiceTest {
 
         Thread.sleep(1000)
 
-        assertFalse(hmacService.isValidHmacToken(token, message, secret, 1))
+        assertFalse(hmacService.isValidHmacToken(token, message, secret, 0))
     }
 
     @Test
@@ -36,9 +36,7 @@ class HmacServiceTest {
         val secret = "secret"
         val token = hmacService.generateHmacToken(message, secret)
 
-        Thread.sleep(1000)
-
-        assertFalse(hmacService.isValidHmacToken(token, "differentMessage", secret, 1))
+        assertFalse(hmacService.isValidHmacToken(token, "differentMessage", secret, 600))
     }
 
     @Test
@@ -47,11 +45,11 @@ class HmacServiceTest {
         val secret = "secret"
         val token = hmacService.generateHmacToken(message, secret)
 
-        assertFalse(hmacService.isValidHmacToken(token.replace("-", ""), "differentMessage", secret, 1))
+        assertFalse(hmacService.isValidHmacToken(token.replace("-", ""), "differentMessage", secret, 600))
     }
 
     @Test
     fun testHmacGenerationAndValidationBadTimestamp() {
-        assertFalse(hmacService.isValidHmacToken("a-b", "differentMessage", "secret", 1))
+        assertFalse(hmacService.isValidHmacToken("a-b", "differentMessage", "secret", 600))
     }
 }

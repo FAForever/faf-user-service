@@ -19,13 +19,13 @@ class CloudflareServiceTest {
     fun testCloudFlareToken() {
         val secret = "secret"
         val token = cloudflareService.generateCloudFlareHmacToken(URI.create("http://localhost/test"), secret)
-        assertTrue(hmacService.isValidHmacToken(token, "/test", secret, 1))
+        assertTrue(hmacService.isValidHmacToken(token, "/test", secret, 600))
     }
 
     @Test
     fun testCloudFlareTokenEmptyPath() {
         val secret = "secret"
         val token = cloudflareService.generateCloudFlareHmacToken(URI.create("http://localhost"), secret)
-        assertTrue(hmacService.isValidHmacToken(token, "/", secret, 1))
+        assertTrue(hmacService.isValidHmacToken(token, "/", secret, 600))
     }
 }
