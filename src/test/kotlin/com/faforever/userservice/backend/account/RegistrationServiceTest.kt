@@ -1,11 +1,15 @@
 package com.faforever.userservice.backend.account
 
+import com.faforever.userservice.backend.domain.AccountLink
+import com.faforever.userservice.backend.domain.AccountLinkRepository
 import com.faforever.userservice.backend.domain.DomainBlacklistRepository
 import com.faforever.userservice.backend.domain.IpAddress
+import com.faforever.userservice.backend.domain.LinkedServiceType
 import com.faforever.userservice.backend.domain.NameRecordRepository
 import com.faforever.userservice.backend.domain.User
 import com.faforever.userservice.backend.domain.UserRepository
 import com.faforever.userservice.backend.email.EmailService
+import com.faforever.userservice.backend.steam.SteamService
 import com.faforever.userservice.backend.tos.TosService
 import com.faforever.userservice.config.FafProperties
 import io.quarkus.mailer.MockMailbox
@@ -22,6 +26,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -33,6 +41,7 @@ class RegistrationServiceTest {
         private const val USERNAME = "someUsername"
         private const val EMAIL = "some@email.com"
         private const val PASSWORD = "somePassword"
+        private const val STEAM_ID = "76561197960287930"
         private val ipAddress = IpAddress("127.0.0.1")
 
         private val user = User(1, USERNAME, PASSWORD, EMAIL, null, null)
@@ -61,6 +70,12 @@ class RegistrationServiceTest {
 
     @InjectMock
     private lateinit var tosService: TosService
+
+    @InjectMock
+    private lateinit var accountLinkRepository: AccountLinkRepository
+
+    @InjectSpy
+    private lateinit var steamService: SteamService
 
     @BeforeEach
     fun setup() {
@@ -156,5 +171,59 @@ class RegistrationServiceTest {
         assertThrows<IllegalArgumentException> {
             registrationService.activate(RegisteredUser(USERNAME, EMAIL), ipAddress, PASSWORD)
         }
+    }
+
+    private fun registerAndReadToken(steamId: String?): RegisteredUser {
+        val activationUrl = argumentCaptor<String>()
+        registrationService.register(USERNAME, EMAIL, steamId)
+        verify(emailService).sendActivationMail(eq(USERNAME), eq(EMAIL), activationUrl.capture())
+        return registrationService.validateRegistrationToken(activationUrl.firstValue.substringAfter("token="))
+    }
+
+    @Test
+    fun registerKeepsTheSteamAccountUntilActivation() {
+        assertEquals(RegisteredUser(USERNAME, EMAIL, STEAM_ID), registerAndReadToken(STEAM_ID))
+    }
+
+    @Test
+    fun registerWithoutSteam() {
+        assertEquals(RegisteredUser(USERNAME, EMAIL, null), registerAndReadToken(null))
+    }
+
+    @Test
+    fun activateLinksTheSteamAccount() {
+        whenever(userRepository.persist(any<User>())).thenAnswer {
+            User::class.java.getDeclaredField("id").apply { isAccessible = true }.set(it.getArgument(0), 7)
+        }
+
+        registrationService.activate(RegisteredUser(USERNAME, EMAIL, STEAM_ID), ipAddress, PASSWORD)
+
+        val link = argumentCaptor<AccountLink>()
+        verify(accountLinkRepository).persist(link.capture())
+        assertEquals(7, link.firstValue.userId)
+        assertEquals(STEAM_ID, link.firstValue.serviceId)
+        assertEquals(LinkedServiceType.STEAM, link.firstValue.type)
+        assertEquals(true, link.firstValue.ownership)
+    }
+
+    @Test
+    fun activateWithoutSteamLinksNothing() {
+        registrationService.activate(RegisteredUser(USERNAME, EMAIL), ipAddress, PASSWORD)
+
+        verify(accountLinkRepository, never()).persist(any<AccountLink>())
+    }
+
+    @Test
+    fun steamStatus() {
+        doReturn(false).whenever(steamService).ownsForgedAlliance(STEAM_ID)
+        assertEquals(RegistrationService.SteamStatus.NO_GAME_OWNERSHIP, registrationService.steamStatus(STEAM_ID))
+
+        doReturn(true).whenever(steamService).ownsForgedAlliance(STEAM_ID)
+        assertEquals(RegistrationService.SteamStatus.AVAILABLE, registrationService.steamStatus(STEAM_ID))
+
+        // the link of a deleted account has no user any more
+        whenever(accountLinkRepository.findByServiceIdAndType(STEAM_ID, LinkedServiceType.STEAM))
+            .thenReturn(AccountLink(id = "old", userId = null, type = LinkedServiceType.STEAM, serviceId = STEAM_ID))
+        assertEquals(RegistrationService.SteamStatus.ALREADY_LINKED, registrationService.steamStatus(STEAM_ID))
     }
 }

@@ -47,7 +47,7 @@ class SteamSignInServiceTest {
 
     /** The address that Steam sends the player to, with the answer of Steam standing in for [result]. */
     private fun backFromSteam(
-        challenge: String,
+        challenge: String?,
         state: String,
         result: SteamService.ParsingResult,
     ): Map<String, List<String>> {
@@ -66,6 +66,17 @@ class SteamSignInServiceTest {
 
         assertThat(target, startsWith("/oauth2/login?"))
         assertThat(parametersOf(target)["login_challenge"], equalTo("a challenge+/=&x"))
+        val token = parametersOf(target).getValue(SteamSignInService.TOKEN_PARAM)
+        assertThat(steamSignInService.readSteamId(token, "state"), equalTo(STEAM_ID))
+    }
+
+    @Test
+    fun `without a login the player comes back to the registration`() {
+        val parameters = backFromSteam(null, "state", SteamService.ParsingResult.ExtractedId(STEAM_ID))
+
+        val target = steamSignInService.continueAfterSteam(parameters)!!
+
+        assertThat(target, startsWith("/register?"))
         val token = parametersOf(target).getValue(SteamSignInService.TOKEN_PARAM)
         assertThat(steamSignInService.readSteamId(token, "state"), equalTo(STEAM_ID))
     }

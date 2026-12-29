@@ -37,6 +37,10 @@ class UcpSteamLinkService(
     fun getStatus(userId: Int): LinkStatus =
         LinkStatus.of(accountLinkRepository.findByUserIdAndType(userId, LinkedServiceType.STEAM)?.serviceId)
 
+    /** Also true for the link of a deleted account, which stays so that nobody can use the Steam account again. */
+    fun isLinked(steamId: String): Boolean =
+        accountLinkRepository.findByServiceIdAndType(steamId, LinkedServiceType.STEAM) != null
+
     fun buildSteamLinkUrl(userId: Int): String {
         val token = fafTokenService.createToken(
             FafToken.LinkToSteam(userId = userId),
@@ -87,7 +91,7 @@ class UcpSteamLinkService(
     @Transactional
     fun finalizeLink(userId: Int, steamId: String): LinkResult {
         // any existing link for this Steam ID is someone elses
-        if (accountLinkRepository.findByServiceIdAndType(steamId, LinkedServiceType.STEAM) != null) {
+        if (isLinked(steamId)) {
             metricHelper.incrementUserSteamLinkFailedCounter()
             return LinkResult.AlreadyLinkedToOther
         }

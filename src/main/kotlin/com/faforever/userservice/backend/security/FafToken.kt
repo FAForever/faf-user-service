@@ -8,7 +8,7 @@ sealed interface FafToken {
     fun toType(): FafTokenType
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    data class Registration(val username: String, val email: String) : FafToken {
+    data class Registration(val username: String, val email: String, val steamId: String? = null) : FafToken {
         override fun toType() = FafTokenType.REGISTRATION
     }
 
@@ -28,13 +28,16 @@ sealed interface FafToken {
         override fun toType() = FafTokenType.LINK_TO_STEAM
     }
 
-    /** Goes to Steam and back with the player. [state] is also kept in the session of the browser that started it. */
+    /**
+     * Goes to Steam and back with the player. [state] is also kept in the session of the browser that started it.
+     * Without a [loginChallenge] the player is about to register.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    data class SteamSignInRequest(val loginChallenge: String, val state: String) : FafToken {
+    data class SteamSignInRequest(val loginChallenge: String?, val state: String) : FafToken {
         override fun toType() = FafTokenType.STEAM_SIGN_IN_REQUEST
     }
 
-    /** What Steam has confirmed, for the login page. */
+    /** What Steam has confirmed, for the page that the player came from. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     data class SteamSignIn(val steamId: String, val state: String) : FafToken {
         override fun toType() = FafTokenType.STEAM_SIGN_IN
