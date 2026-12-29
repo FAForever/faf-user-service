@@ -22,6 +22,8 @@ class SteamService(
     companion object {
         private val LOG: Logger = LoggerFactory.getLogger(SteamService::class.java)
         const val OPENID_IDENTITY_KEY = "openid.identity"
+        const val OPENID_RETURN_TO_KEY = "openid.return_to"
+        private val SIGNED_FIELDS = setOf("identity", "return_to")
     }
 
     fun buildLoginUrl(redirectUrl: String): String {
@@ -43,9 +45,13 @@ class SteamService(
         data class ExtractedId(val steamId: String) : ParsingResult
     }
 
-    fun parseSteamIdFromRequestParameters(parameters: Map<String, List<String>>): ParsingResult =
+    /**
+     * @param returnTo the address that was given to [buildLoginUrl]. Steam confirms its answer to whoever asks, so only
+     * this address says that the answer was meant for us (OpenID 2.0, section 11.1).
+     */
+    fun parseSteamIdFromRequestParameters(parameters: Map<String, List<String>>, returnTo: String): ParsingResult =
         when {
-            !isValidSteamRedirect(parameters) -> ParsingResult.InvalidRedirect
+            !isAnswerFor(returnTo, parameters) || !isValidSteamRedirect(parameters) -> ParsingResult.InvalidRedirect
             else -> {
                 LOG.trace("Parsing steam id from request parameters: {}", parameters)
                 parameters[OPENID_IDENTITY_KEY]?.firstOrNull()
@@ -60,6 +66,15 @@ class SteamService(
                     }
             }
         }
+
+    private fun isAnswerFor(returnTo: String, parameters: Map<String, List<String>>): Boolean {
+        val signed = parameters["openid.signed"]?.firstOrNull()?.split(",").orEmpty()
+        val isOurs = parameters[OPENID_RETURN_TO_KEY] == listOf(returnTo) && signed.containsAll(SIGNED_FIELDS)
+        if (!isOurs) {
+            LOG.warn("Refused a steam redirect that was not issued for us")
+        }
+        return isOurs
+    }
 
     private fun isValidSteamRedirect(parameters: Map<String, List<String>>): Boolean {
         LOG.debug("Checking valid OpenID 2.0 redirect against Steam API, parameters: {}", parameters)

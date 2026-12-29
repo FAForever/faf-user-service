@@ -29,6 +29,10 @@ import java.time.Duration
 
 @QuarkusTest
 class RecoveryServiceTest {
+    companion object {
+        private const val STEAM_REDIRECT_URL = "http://localhost:8080/recover-account/set-password?token=STEAM"
+    }
+
     @Inject
     private lateinit var recoveryService: RecoveryService
 
@@ -124,7 +128,7 @@ class RecoveryServiceTest {
         // Prepare
         val parameters = mapOf("token" to listOf("STEAM"))
 
-        whenever(steamService.parseSteamIdFromRequestParameters(parameters))
+        whenever(steamService.parseSteamIdFromRequestParameters(parameters, STEAM_REDIRECT_URL))
             .thenReturn(SteamService.ParsingResult.ExtractedId("someSteamId"))
         whenever(steamService.findUserBySteamId("someSteamId"))
             .thenReturn(null)
@@ -143,7 +147,7 @@ class RecoveryServiceTest {
         val parameters = mapOf("token" to listOf("STEAM"))
         val testUser = buildTestUser()
 
-        whenever(steamService.parseSteamIdFromRequestParameters(parameters))
+        whenever(steamService.parseSteamIdFromRequestParameters(parameters, STEAM_REDIRECT_URL))
             .thenReturn(SteamService.ParsingResult.ExtractedId("someSteamId"))
         whenever(steamService.findUserBySteamId("someSteamId"))
             .thenReturn(testUser)
@@ -196,7 +200,7 @@ class RecoveryServiceTest {
         val parameters = mapOf("token" to listOf("tokenValue"))
         val testUser = buildTestUser()
 
-        whenever(steamService.parseSteamIdFromRequestParameters(parameters))
+        whenever(steamService.parseSteamIdFromRequestParameters(parameters, STEAM_REDIRECT_URL))
             .thenReturn(null)
         whenever(fafTokenService.getToken(FafToken.PasswordReset::class, "tokenValue"))
             .thenReturn(FafToken.PasswordReset(userId = 12345))

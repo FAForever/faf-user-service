@@ -50,11 +50,9 @@ class RecoveryService(
         }
     }
 
-    fun buildSteamLoginUrl() =
-        steamService.buildLoginUrl(
-            redirectUrl =
-            fafProperties.account().passwordReset().passwordResetUrlFormat().format("STEAM"),
-        )
+    fun buildSteamLoginUrl() = steamService.buildLoginUrl(steamRedirectUrl())
+
+    private fun steamRedirectUrl() = fafProperties.account().passwordReset().passwordResetUrlFormat().format("STEAM")
 
     sealed interface ParsingResult {
         data class ExtractedUser(val type: Type, val user: User) : ParsingResult
@@ -73,7 +71,9 @@ class RecoveryService(
                 metricHelper.incrementPasswordResetViaEmailFailedCounter()
                 ParsingResult.Invalid(InvalidRecoveryException("Could not extract token"))
             }
-            "STEAM" -> when (val result = steamService.parseSteamIdFromRequestParameters(parameters)) {
+            "STEAM" -> when (
+                val result = steamService.parseSteamIdFromRequestParameters(parameters, steamRedirectUrl())
+            ) {
                 is SteamService.ParsingResult.NoSteamIdPresent,
                 is SteamService.ParsingResult.InvalidRedirect,
                 -> {

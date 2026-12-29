@@ -26,6 +26,9 @@ import java.time.temporal.TemporalAmount
 
 @QuarkusTest
 class UcpSteamLinkServiceTest {
+    companion object {
+        private const val REDIRECT_URL = "http://localhost:8080/ucp/linking/confirm?token=valid-token"
+    }
 
     @Inject
     private lateinit var ucpSteamLinkService: UcpSteamLinkService
@@ -66,7 +69,7 @@ class UcpSteamLinkServiceTest {
         )
         whenever(fafTokenService.getToken(FafToken.LinkToSteam::class, "valid-token"))
             .thenReturn(FafToken.LinkToSteam(userId = 1))
-        whenever(steamService.parseSteamIdFromRequestParameters(parameters)).thenReturn(
+        whenever(steamService.parseSteamIdFromRequestParameters(parameters, REDIRECT_URL)).thenReturn(
             SteamService.ParsingResult.ExtractedId("7654321"),
         )
         whenever(steamService.ownsForgedAlliance("7654321")).thenReturn(true)
@@ -119,7 +122,7 @@ class UcpSteamLinkServiceTest {
         val parameters = mapOf("token" to listOf("valid-token"))
         whenever(fafTokenService.getToken(FafToken.LinkToSteam::class, "valid-token"))
             .thenReturn(FafToken.LinkToSteam(userId = 1))
-        whenever(steamService.parseSteamIdFromRequestParameters(parameters))
+        whenever(steamService.parseSteamIdFromRequestParameters(parameters, REDIRECT_URL))
             .thenReturn(SteamService.ParsingResult.InvalidRedirect)
 
         val result = ucpSteamLinkService.linkToSteam(parameters)
@@ -133,7 +136,7 @@ class UcpSteamLinkServiceTest {
         val parameters = mapOf("token" to listOf("valid-token"))
         whenever(fafTokenService.getToken(FafToken.LinkToSteam::class, "valid-token"))
             .thenReturn(FafToken.LinkToSteam(userId = 1))
-        whenever(steamService.parseSteamIdFromRequestParameters(parameters)).thenReturn(
+        whenever(steamService.parseSteamIdFromRequestParameters(parameters, REDIRECT_URL)).thenReturn(
             SteamService.ParsingResult.ExtractedId("7654321"),
         )
         whenever(steamService.ownsForgedAlliance("7654321")).thenReturn(false)
@@ -149,7 +152,7 @@ class UcpSteamLinkServiceTest {
         val parameters = mapOf("token" to listOf("valid-token"))
         whenever(fafTokenService.getToken(FafToken.LinkToSteam::class, "valid-token"))
             .thenReturn(FafToken.LinkToSteam(userId = 1))
-        whenever(steamService.parseSteamIdFromRequestParameters(parameters)).thenReturn(
+        whenever(steamService.parseSteamIdFromRequestParameters(parameters, REDIRECT_URL)).thenReturn(
             SteamService.ParsingResult.ExtractedId("7654321"),
         )
         whenever(steamService.ownsForgedAlliance("7654321")).thenReturn(true)

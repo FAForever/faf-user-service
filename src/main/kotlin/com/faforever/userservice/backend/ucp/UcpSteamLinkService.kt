@@ -43,9 +43,10 @@ class UcpSteamLinkService(
             Duration.ofHours(6),
         )
         metricHelper.incrementUserSteamLinkRequestedCounter()
-        val redirectUrl = fafProperties.steam().linkToSteamRedirectUrlFormat().format(token)
-        return steamService.buildLoginUrl(redirectUrl)
+        return steamService.buildLoginUrl(redirectUrl(token))
     }
+
+    private fun redirectUrl(token: String) = fafProperties.steam().linkToSteamRedirectUrlFormat().format(token)
 
     fun linkToSteam(parameters: Map<String, List<String>>): LinkResult {
         val token = parameters["token"]?.firstOrNull()
@@ -65,7 +66,7 @@ class UcpSteamLinkService(
         }
 
         val steamId = when (
-            val result = steamService.parseSteamIdFromRequestParameters(parameters)
+            val result = steamService.parseSteamIdFromRequestParameters(parameters, redirectUrl(token))
         ) {
             is SteamService.ParsingResult.ExtractedId -> result.steamId
             else -> null
