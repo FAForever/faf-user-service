@@ -35,4 +35,4 @@ jobs:
         env:
           TAG_OR_BRANCH: ${{steps.get_tag_or_branch.outputs.TAG_OR_BRANCH}}
           GRADLE_CLI_OPTS: "-Dquarkus.container-image.tag=${{steps.get_tag_or_branch.outputs.TAG_OR_BRANCH}} -Dversion=${{steps.get_tag_or_branch.outputs.TAG_OR_BRANCH}} -Pvaadin.productionMode=true -Dquarkus.container-image.push=true -Dquarkus.container-image.build=true -Dquarkus.container-image.builder=docker -Dquarkus.container-image.group=faforever -Dvaadin.ci.build=true"
-        run: "chmod +x ./gradlew && ./gradlew ${GRADLE_CLI_OPTS} build"
+        run: "chmod +x ./gradlew && ./gradlew ${GRADLE_CLI_OPTS} :vaadinBuildFrontend build"
