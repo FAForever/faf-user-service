@@ -252,4 +252,30 @@ class HydraServiceTest {
 
         assertThat(result, `is`(DeviceAcceptResult.FlowFailed))
     }
+
+    @Test
+    fun testLoginViaSteam() {
+        whenever(hydraClient.getLoginRequest(any())).thenReturn(lobbyLoginRequest)
+        whenever(loginService.loginViaSteam(eq("76561197960287930"), IpAddress(anyString()), eq(true))).thenReturn(
+            LoginResult.SuccessfulLogin(1, "test"),
+        )
+        whenever(hydraClient.acceptLoginRequest(anyString(), any())).thenReturn(OAuth2RedirectTo("http://localhost"))
+
+        val response = hydraService.loginViaSteam("test", "76561197960287930", ipAddress)
+
+        assertThat(response, instanceOf(LoginResponse.SuccessfulLogin::class.java))
+        verify(hydraClient).acceptLoginRequest(anyString(), any())
+    }
+
+    @Test
+    fun testLoginViaSteamWithoutLinkedUser() {
+        whenever(hydraClient.getLoginRequest(any())).thenReturn(loginRequest)
+        whenever(loginService.loginViaSteam(any(), IpAddress(anyString()), any())).thenReturn(
+            LoginResult.SteamAccountNotLinked,
+        )
+
+        val response = hydraService.loginViaSteam("test", "76561197960287930", ipAddress)
+
+        assertThat(response, instanceOf(LoginResponse.FailedLogin::class.java))
+    }
 }

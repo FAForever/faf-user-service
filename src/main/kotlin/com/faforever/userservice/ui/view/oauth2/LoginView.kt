@@ -1,6 +1,7 @@
 package com.faforever.userservice.ui.view.oauth2
 
 import com.faforever.userservice.backend.account.LoginResult
+import com.faforever.userservice.backend.account.SteamSignInService
 import com.faforever.userservice.backend.hydra.HydraService
 import com.faforever.userservice.backend.hydra.LoginResponse
 import com.faforever.userservice.backend.hydra.NoChallengeException
@@ -38,6 +39,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
+import java.util.UUID
 
 @Route("/oauth2/login", layout = CardLayout::class)
 class LoginView(
@@ -46,7 +48,11 @@ class LoginView(
     private val fafProperties: FafProperties,
     private val fafUrls: FafUrls,
     private val tosService: TosService,
+    private val steamSignInService: SteamSignInService,
 ) : CompactVerticalLayout(), BeforeEnterObserver {
+    companion object {
+        private const val STEAM_STATE_SESSION_ATTR = "oauth2.steamState"
+    }
 
     private val footer = VerticalLayout().apply {
         val passwordReset = Anchor(fafProperties.account().passwordResetUrl(), getTranslation("login.forgotPassword"))
@@ -103,7 +109,12 @@ class LoginView(
         setWidthFull()
         addThemeVariants(ButtonVariant.LUMO_PRIMARY)
     }
-    private val loginLayout = CompactVerticalLayout(usernameOrEmail, password, submit).apply {
+    private val submitViaSteam = Button(getTranslation("login.steam.action")) { goToSteam() }.apply {
+        setWidthFull()
+        // Not Steam's own picture: it would tell Steam about everybody who opens this page
+        icon = FontAwesomeIcon().apply { addClassNames("fab", "fa-steam") }
+    }
+    private val loginLayout = CompactVerticalLayout(usernameOrEmail, password, submit, submitViaSteam).apply {
         width = "100%"
     }
 
@@ -119,7 +130,30 @@ class LoginView(
 
     fun login() {
         val ipAddress = vaadinIpService.getRealIp()
-        when (val loginResponse = hydraService.login(challenge, usernameOrEmail.value, password.value, ipAddress)) {
+        showResponse(hydraService.login(challenge, usernameOrEmail.value, password.value, ipAddress))
+    }
+
+    private fun goToSteam() {
+        val state = UUID.randomUUID().toString()
+        VaadinSession.getCurrent().setAttribute(STEAM_STATE_SESSION_ATTR, state)
+        UI.getCurrent().page.setLocation(steamSignInService.buildSteamUrl(challenge, state))
+    }
+
+    private fun loginViaSteam(token: String) {
+        val session = VaadinSession.getCurrent()
+        val state = session.getAttribute(STEAM_STATE_SESSION_ATTR) as? String
+        session.setAttribute(STEAM_STATE_SESSION_ATTR, null)
+
+        val steamId = steamSignInService.readSteamId(token, state)
+        if (steamId == null) {
+            showError(getTranslation("login.steam.failed"))
+        } else {
+            showResponse(hydraService.loginViaSteam(challenge, steamId, vaadinIpService.getRealIp()))
+        }
+    }
+
+    private fun showResponse(loginResponse: LoginResponse) {
+        when (loginResponse) {
             is LoginResponse.FailedLogin -> displayErrorMessage(loginResponse.recoverableLoginFailure)
             is LoginResponse.RejectedLogin -> displayRejectedMessage(loginResponse.unrecoverableLoginFailure)
             is LoginResponse.SuccessfulLogin -> onSuccessfulLogin(loginResponse)
@@ -179,12 +213,14 @@ class LoginView(
     }
 
     private fun redirectToUrl(redirectUri: URI) {
-        ui.ifPresent { it.page.setLocation(redirectUri) }
+        UI.getCurrent().page.setLocation(redirectUri)
     }
 
     private fun displayErrorMessage(loginError: LoginResult.RecoverableLoginFailure) {
-        errorMessage.text = when (loginError) {
+        val message = when (loginError) {
             is LoginResult.RecoverableLoginOrCredentialsMismatch -> getTranslation("login.badCredentials")
+            is LoginResult.SteamAccountNotLinked ->
+                getTranslation("login.steam.notLinked") + " " + fafUrls.accountLinkUrl()
             is LoginResult.ThrottlingActive -> getTranslation("login.throttled")
             is LoginResult.MissedBan -> {
                 val startTime = loginError.startTime.atZoneSameInstant(ZoneOffset.UTC).format(dateTimeFormatter)
@@ -195,6 +231,11 @@ class LoginView(
                 "$intro\n$reason\n$explanation"
             }
         }
+        showError(message)
+    }
+
+    private fun showError(message: String) {
+        errorMessage.text = message
         errorLayout.isVisible = true
     }
 
@@ -252,6 +293,8 @@ class LoginView(
         if (userCode != null) {
             showDeviceInfo(userCode)
         }
+
+        params[SteamSignInService.TOKEN_PARAM]?.firstOrNull()?.let { loginViaSteam(it) }
     }
 
     private fun consumeDeviceUserCodeFromSession(): String? {

@@ -39,6 +39,7 @@ sealed interface LoginResult {
     sealed interface RecoverableLoginFailure : LoginResult
     object ThrottlingActive : RecoverableLoginFailure
     object RecoverableLoginOrCredentialsMismatch : RecoverableLoginFailure
+    object SteamAccountNotLinked : RecoverableLoginFailure
     data class MissedBan(
         val reason: String,
         val startTime: OffsetDateTime,
@@ -64,6 +65,9 @@ interface LoginService {
 
     fun login(usernameOrEmail: String, password: String, ip: IpAddress, requiresGameOwnership: Boolean): LoginResult
 
+    /** The same rules as [login], but Steam has confirmed who the player is. Only linked accounts can use it. */
+    fun loginViaSteam(steamId: String, ip: IpAddress, requiresGameOwnership: Boolean): LoginResult
+
     /**
      * UCP-only login: same credential and throttling rules as [login], but does not block on global bans,
      * missed bans, or game ownership (banned users must still access the control panel).
@@ -84,6 +88,7 @@ class LoginServiceImpl(
 ) : LoginService {
     companion object {
         private val LOG: Logger = LoggerFactory.getLogger(LoginServiceImpl::class.java)
+        private const val STEAM_LOGIN_STRING = "(via Steam)"
     }
 
     override fun findUserBySubject(subject: String) = userRepository.findByUsernameOrEmail(subject)
@@ -100,13 +105,24 @@ class LoginServiceImpl(
             return LoginResult.RecoverableLoginOrCredentialsMismatch
         }
 
+        return admit(user, usernameOrEmail, ip, requiresGameOwnership)
+    }
+
+    override fun loginViaSteam(steamId: String, ip: IpAddress, requiresGameOwnership: Boolean): LoginResult {
+        val user = userRepository.findBySteamId(steamId) ?: return LoginResult.SteamAccountNotLinked
+
+        return admit(user, STEAM_LOGIN_STRING, ip, requiresGameOwnership)
+    }
+
+    /** What applies to everybody whose identity is proven, however they have done that. */
+    private fun admit(user: User, loginString: String, ip: IpAddress, requiresGameOwnership: Boolean): LoginResult {
         val lastLogin = loginLogRepository.findLastLoginTime(user.id!!)
             ?.atZone(ZoneId.systemDefault())?.toOffsetDateTime()
-        logLogin(usernameOrEmail, user, ip)
+        logLogin(loginString, user, ip)
 
         val activeGlobalBan = findActiveGlobalBan(user)
         if (activeGlobalBan != null) {
-            LOG.debug("User '{}' is banned by {}", usernameOrEmail, activeGlobalBan)
+            LOG.debug("User '{}' is banned by {}", user.username, activeGlobalBan)
             return LoginResult.UserBanned(activeGlobalBan.reason, activeGlobalBan.expiresAt)
         }
 
@@ -114,7 +130,7 @@ class LoginServiceImpl(
         if (missedGlobalBan != null) {
             LOG.debug(
                 "User '{}' missed a ban {} and needs to be informed about it. Login blocked.",
-                usernameOrEmail,
+                user.username,
                 missedGlobalBan,
             )
             return LoginResult.MissedBan(
@@ -127,12 +143,12 @@ class LoginServiceImpl(
         if (requiresGameOwnership && !accountLinkRepository.hasOwnershipLink(user.id!!)) {
             LOG.debug(
                 "Lobby login blocked for user '{}' because of missing game ownership verification",
-                usernameOrEmail,
+                user.username,
             )
             return LoginResult.UserNoGameOwnership
         }
 
-        LOG.debug("User '{}' logged in successfully", usernameOrEmail)
+        LOG.debug("User '{}' logged in successfully", user.username)
         return LoginResult.SuccessfulLogin(user.id!!, user.username)
     }
 

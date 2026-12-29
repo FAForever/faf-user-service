@@ -1,5 +1,6 @@
 package com.faforever.userservice.backend.url
 
+import com.faforever.userservice.config.FafProperties
 import io.quarkus.test.InjectMock
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
@@ -8,6 +9,8 @@ import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
 import java.net.URI
 
 @QuarkusTest
@@ -35,5 +38,20 @@ class FafUrlsTest {
         assertThat(fafUrls.rulesUrl(), equalTo("https://ru.faforever.com/rules"))
         assertThat(fafUrls.websiteUrl(), equalTo("https://www.ru.faforever.com"))
         assertThat(fafUrls.contentUrl("/a.jpg"), equalTo("https://content.ru.faforever.com/a.jpg"))
+    }
+
+    @Test
+    fun `an address outside of the domain stays as it is`() {
+        assertThat(fafUrls.selfUrl(), equalTo("http://localhost:8080"))
+    }
+
+    @Test
+    fun `the own address is on the domain of the request`() {
+        val properties = mock<FafProperties> {
+            on { selfUrl() } doReturn "https://user.faforever.com"
+            on { domain() } doReturn "faforever.com"
+        }
+
+        assertThat(FafUrls(properties, requestDomain).selfUrl(), equalTo("https://user.ru.faforever.com"))
     }
 }

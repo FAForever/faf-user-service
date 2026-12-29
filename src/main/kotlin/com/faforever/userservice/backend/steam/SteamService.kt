@@ -26,14 +26,17 @@ class SteamService(
         private val SIGNED_FIELDS = setOf("identity", "return_to")
     }
 
-    fun buildLoginUrl(redirectUrl: String): String {
+    fun buildLoginUrl(redirectUrl: String): String = buildLoginUrl(redirectUrl, fafProperties.steam().realm())
+
+    /** @param realm the site that Steam names to the player. [redirectUrl] has to be on it. */
+    fun buildLoginUrl(redirectUrl: String, realm: String): String {
         LOG.debug("Building steam account url for redirect url: {}", redirectUrl)
 
         return UriBuilder.fromUri(fafProperties.steam().loginUrlFormat())
             .queryParam("openid.ns", "http://specs.openid.net/auth/2.0")
             .queryParam("openid.mode", "checkid_setup")
             .queryParam("openid.return_to", redirectUrl)
-            .queryParam("openid.realm", fafProperties.steam().realm())
+            .queryParam("openid.realm", realm)
             .queryParam("openid.identity", "http://specs.openid.net/auth/2.0/identifier_select")
             .queryParam("openid.claimed_id", "http://specs.openid.net/auth/2.0/identifier_select")
             .build().toString()

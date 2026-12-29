@@ -25,6 +25,17 @@ class FafUrls(private val fafProperties: FafProperties, private val requestDomai
 
     fun rulesUrl(): String = format(fafProperties.account().registration().rulesUrl())
 
+    /** This service as the player reached it, for instance `https://user.ru.faforever.com`. */
+    fun selfUrl(): String {
+        val mainDomain = fafProperties.domain()
+        val host = URI.create(fafProperties.selfUrl()).host
+        return if (host.endsWith(".$mainDomain")) {
+            fafProperties.selfUrl().replace(host, host.removeSuffix(mainDomain) + requestDomain.name)
+        } else {
+            fafProperties.selfUrl()
+        }
+    }
+
     fun websiteUrl(): String = format(fafProperties.websiteUrl())
 
     fun contentUrl(path: String): String = format(fafProperties.contentUrl()) + path
