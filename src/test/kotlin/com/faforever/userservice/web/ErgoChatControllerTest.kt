@@ -145,7 +145,7 @@ class ErgoChatControllerTest {
                 .body()
                 .path("value")
 
-        Thread.sleep(1000)
+        Thread.sleep(3000)
 
         val loginRequest =
             ErgochatController.LoginRequest(accountName = "test-user", passphrase = "token:$token", ip = "127.0.0.1")
