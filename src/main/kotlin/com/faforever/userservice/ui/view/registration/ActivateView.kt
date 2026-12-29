@@ -106,8 +106,12 @@ class ActivateView(private val registrationService: RegistrationService, private
 
         Dialog().apply {
             add(H2(getTranslation("register.activated")))
-            val steam = if (registeredUser.steamId == null) "" else ".steam"
-            add(Span(getTranslation("register.activated.details$steam")))
+            val linked = when {
+                registeredUser.steamId != null -> ".steam"
+                registeredUser.gogUsername != null -> ".gog"
+                else -> ""
+            }
+            add(Span(getTranslation("register.activated.details$linked")))
             isCloseOnOutsideClick = false
             open()
         }

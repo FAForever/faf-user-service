@@ -8,7 +8,12 @@ sealed interface FafToken {
     fun toType(): FafTokenType
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    data class Registration(val username: String, val email: String, val steamId: String? = null) : FafToken {
+    data class Registration(
+        val username: String,
+        val email: String,
+        val steamId: String? = null,
+        val gogUsername: String? = null,
+    ) : FafToken {
         override fun toType() = FafTokenType.REGISTRATION
     }
 

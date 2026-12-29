@@ -134,4 +134,37 @@ class UcpGogLinkServiceTest {
         verify(gogService, never()).ownsForgedAlliance(any())
         verify(accountLinkRepository, never()).persist(any<AccountLink>())
     }
+
+    @Test
+    fun check_beforeRegistration() {
+        val token = ucpGogLinkService.buildRegistrationToken()
+        whenever(gogService.profileContainsToken(GOG_USERNAME, token)).thenReturn(true)
+        whenever(gogService.ownsForgedAlliance(GOG_USERNAME)).thenReturn(true)
+
+        assertEquals(UcpGogLinkService.LinkResult.Success, ucpGogLinkService.check(GOG_USERNAME, token))
+        verify(accountLinkRepository, never()).persist(any<AccountLink>())
+    }
+
+    @Test
+    fun check_tokenOfAnotherRegistration() {
+        val token = ucpGogLinkService.buildRegistrationToken()
+        whenever(gogService.profileContainsToken(GOG_USERNAME, token)).thenReturn(true)
+
+        assertEquals(
+            UcpGogLinkService.LinkResult.ProfileTokenNotSet,
+            ucpGogLinkService.check(GOG_USERNAME, ucpGogLinkService.buildRegistrationToken()),
+        )
+    }
+
+    @Test
+    fun finalizeLink_linkedInTheMeantime() {
+        whenever(accountLinkRepository.findByServiceIdAndType(GOG_USERNAME, LinkedServiceType.GOG))
+            .thenReturn(AccountLink(id = "existing", userId = 99, type = LinkedServiceType.GOG, serviceId = GOG_USERNAME))
+
+        assertEquals(
+            UcpGogLinkService.LinkResult.AlreadyLinkedToOther,
+            ucpGogLinkService.finalizeLink(USER_ID, GOG_USERNAME),
+        )
+        verify(accountLinkRepository, never()).persist(any<AccountLink>())
+    }
 }

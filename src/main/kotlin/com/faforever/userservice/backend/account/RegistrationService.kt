@@ -12,6 +12,7 @@ import com.faforever.userservice.backend.security.FafTokenService
 import com.faforever.userservice.backend.security.PasswordEncoder
 import com.faforever.userservice.backend.steam.SteamService
 import com.faforever.userservice.backend.tos.TosService
+import com.faforever.userservice.backend.ucp.UcpGogLinkService
 import com.faforever.userservice.backend.ucp.UcpSteamLinkService
 import com.faforever.userservice.config.FafProperties
 import jakarta.enterprise.context.ApplicationScoped
@@ -36,6 +37,8 @@ data class RegisteredUser(
     val email: String,
     /** The Steam account that the player registers with. Steam has confirmed that it owns the game. */
     val steamId: String? = null,
+    /** The same for a GOG account. */
+    val gogUsername: String? = null,
 )
 
 @ApplicationScoped
@@ -51,6 +54,7 @@ class RegistrationService(
     private val tosService: TosService,
     private val steamService: SteamService,
     private val ucpSteamLinkService: UcpSteamLinkService,
+    private val ucpGogLinkService: UcpGogLinkService,
 ) {
     companion object {
         private val LOG: Logger = LoggerFactory.getLogger(RegistrationService::class.java)
@@ -68,15 +72,20 @@ class RegistrationService(
         else -> SteamStatus.AVAILABLE
     }
 
-    /** @param steamId a Steam account with [SteamStatus.AVAILABLE], which is linked when the account is activated */
-    fun register(username: String, email: String, steamId: String? = null) {
+    /**
+     * Registers an account. When it is activated the other accounts are linked to it.
+     *
+     * @param steamId a Steam account with [SteamStatus.AVAILABLE]
+     * @param gogUsername a GOG account that has passed [UcpGogLinkService.check]
+     */
+    fun register(username: String, email: String, steamId: String? = null, gogUsername: String? = null) {
         checkUsername(username)
 
         when (val emailStatus = emailAvailable(email)) {
             is EmailStatusResponse.EmailBlackListed -> throw IllegalStateException("Email provider is blacklisted")
             is EmailStatusResponse.EmailTaken -> onEmailTaken(username, emailStatus.existingUsername, email)
             is EmailStatusResponse.EmailAvailable -> {
-                sendActivationEmail(username, email, steamId)
+                sendActivationEmail(username, email, steamId, gogUsername)
                 metricHelper.incrementUserRegistrationCounter()
             }
         }
@@ -88,9 +97,9 @@ class RegistrationService(
         emailService.sendEmailAlreadyTakenMail(desiredUsername, existingUsername, email, passwordResetUrl)
     }
 
-    private fun sendActivationEmail(username: String, email: String, steamId: String?) {
+    private fun sendActivationEmail(username: String, email: String, steamId: String?, gogUsername: String?) {
         val token = fafTokenService.createToken(
-            FafToken.Registration(username = username, email = email, steamId = steamId),
+            FafToken.Registration(username = username, email = email, steamId = steamId, gogUsername = gogUsername),
             Duration.ofSeconds(fafProperties.account().registration().linkExpirationSeconds()),
         )
         val activationUrl = fafProperties.account().registration().activationUrlFormat().format(token)
@@ -135,7 +144,7 @@ class RegistrationService(
             throw InvalidRegistrationException()
         }
 
-        return RegisteredUser(registration.username, registration.email, registration.steamId)
+        return with(registration) { RegisteredUser(username, email, steamId, gogUsername) }
     }
 
     @Transactional
@@ -159,6 +168,7 @@ class RegistrationService(
         userRepository.persist(user)
         // If somebody else has linked it in the meantime the account comes without it
         registeredUser.steamId?.let { ucpSteamLinkService.finalizeLink(user.id!!, it) }
+        registeredUser.gogUsername?.let { ucpGogLinkService.finalizeLink(user.id!!, it) }
 
         LOG.info("User has been activated: {}", user)
         metricHelper.incrementUserActivationCounter()

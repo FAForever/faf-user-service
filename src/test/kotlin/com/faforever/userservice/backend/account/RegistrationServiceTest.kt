@@ -42,6 +42,7 @@ class RegistrationServiceTest {
         private const val EMAIL = "some@email.com"
         private const val PASSWORD = "somePassword"
         private const val STEAM_ID = "76561197960287930"
+        private const val GOG_USERNAME = "gogUser"
         private val ipAddress = IpAddress("127.0.0.1")
 
         private val user = User(1, USERNAME, PASSWORD, EMAIL, null, null)
@@ -173,9 +174,9 @@ class RegistrationServiceTest {
         }
     }
 
-    private fun registerAndReadToken(steamId: String?): RegisteredUser {
+    private fun registerAndReadToken(steamId: String? = null, gogUsername: String? = null): RegisteredUser {
         val activationUrl = argumentCaptor<String>()
-        registrationService.register(USERNAME, EMAIL, steamId)
+        registrationService.register(USERNAME, EMAIL, steamId, gogUsername)
         verify(emailService).sendActivationMail(eq(USERNAME), eq(EMAIL), activationUrl.capture())
         return registrationService.validateRegistrationToken(activationUrl.firstValue.substringAfter("token="))
     }
@@ -186,28 +187,50 @@ class RegistrationServiceTest {
     }
 
     @Test
-    fun registerWithoutSteam() {
-        assertEquals(RegisteredUser(USERNAME, EMAIL, null), registerAndReadToken(null))
+    fun registerKeepsTheGogAccountUntilActivation() {
+        assertEquals(
+            RegisteredUser(USERNAME, EMAIL, gogUsername = GOG_USERNAME),
+            registerAndReadToken(gogUsername = GOG_USERNAME),
+        )
     }
 
     @Test
-    fun activateLinksTheSteamAccount() {
+    fun registerWithoutAnotherAccount() {
+        assertEquals(RegisteredUser(USERNAME, EMAIL, null, null), registerAndReadToken())
+    }
+
+    private fun activateAndReadLink(registeredUser: RegisteredUser): AccountLink {
         whenever(userRepository.persist(any<User>())).thenAnswer {
             User::class.java.getDeclaredField("id").apply { isAccessible = true }.set(it.getArgument(0), 7)
         }
 
-        registrationService.activate(RegisteredUser(USERNAME, EMAIL, STEAM_ID), ipAddress, PASSWORD)
+        registrationService.activate(registeredUser, ipAddress, PASSWORD)
 
         val link = argumentCaptor<AccountLink>()
         verify(accountLinkRepository).persist(link.capture())
         assertEquals(7, link.firstValue.userId)
-        assertEquals(STEAM_ID, link.firstValue.serviceId)
-        assertEquals(LinkedServiceType.STEAM, link.firstValue.type)
         assertEquals(true, link.firstValue.ownership)
+        return link.firstValue
     }
 
     @Test
-    fun activateWithoutSteamLinksNothing() {
+    fun activateLinksTheSteamAccount() {
+        val link = activateAndReadLink(RegisteredUser(USERNAME, EMAIL, steamId = STEAM_ID))
+
+        assertEquals(LinkedServiceType.STEAM, link.type)
+        assertEquals(STEAM_ID, link.serviceId)
+    }
+
+    @Test
+    fun activateLinksTheGogAccount() {
+        val link = activateAndReadLink(RegisteredUser(USERNAME, EMAIL, gogUsername = GOG_USERNAME))
+
+        assertEquals(LinkedServiceType.GOG, link.type)
+        assertEquals(GOG_USERNAME, link.serviceId)
+    }
+
+    @Test
+    fun activateWithoutAnotherAccountLinksNothing() {
         registrationService.activate(RegisteredUser(USERNAME, EMAIL), ipAddress, PASSWORD)
 
         verify(accountLinkRepository, never()).persist(any<AccountLink>())
