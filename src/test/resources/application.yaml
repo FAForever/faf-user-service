@@ -34,7 +34,7 @@ faf:
     fixed:
       users:
         test-user: banana
-    token-ttl: 1
+    token-ttl: 3
 
 quarkus:
   rest-client:
