@@ -178,6 +178,25 @@ class CloudflareHmacControllerTest {
     inner class RegionalAccessTest {
         @ParameterizedTest
         @CsvSource(
+            "ru, user.ru.faforever.com, wss://ws.ru.faforever.com",
+            "eu, user.eu.faforever.com, wss://ws.eu.faforever.com",
+            "ru, user.faforever.com, wss://ws.faforever.com",
+            "global, user.ru.faforever.com, wss://ws.faforever.com",
+            "unknown, user.unknown.faforever.com, wss://ws.faforever.com",
+        )
+        @TestSecurity(authorizationEnabled = false)
+        fun regionalGatewayMustMatchHost(region: String, host: String, expectedUrl: String) {
+            RestAssured.given()
+                .header("Host", host)
+                .header("FAF-Region", region)
+                .get("/lobby/access")
+                .then()
+                .statusCode(200)
+                .body("accessUrl", matchesRegex("$expectedUrl\\?verify=\\d{10}-.{43,}"))
+        }
+
+        @ParameterizedTest
+        @CsvSource(
             "lobby, user.ru.faforever.com, wss://ws.ru.faforever.com",
             "replay, user.ru.faforever.com, wss://replay-ws.ru.faforever.com",
             "chat, user.ru.faforever.com, wss://chat.ru.faforever.com",

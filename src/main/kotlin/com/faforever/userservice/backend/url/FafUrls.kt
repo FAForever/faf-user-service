@@ -17,6 +17,24 @@ class FafUrls(private val fafProperties: FafProperties, private val requestDomai
 
     fun chatAccessUri(): URI = URI.create(format(fafProperties.chat().accessUri()))
 
+    // Change only the configured FAF origin. Keep local URLs and explicit overrides intact.
+    fun userServiceUrl(url: String): String {
+        val main = "https://user.${fafProperties.domain()}"
+        if (url != main && !url.startsWith("$main/")) return url
+        return "https://user.${requestDomain.name}" + url.removePrefix(main)
+    }
+
+    fun activationUrl(token: String) =
+        userServiceUrl(fafProperties.account().registration().activationUrlFormat()).format(token)
+
+    fun resetInitiationUrl(email: String) =
+        userServiceUrl(fafProperties.account().passwordReset().passwordResetInitiateEmailUrlFormat()).format(email)
+
+    fun steamLinkUrl(token: String) =
+        userServiceUrl(fafProperties.steam().linkToSteamRedirectUrlFormat()).format(token)
+
+    fun steamRealm() = userServiceUrl(fafProperties.steam().realm())
+
     fun accountLinkUrl(): String = format(fafProperties.account().accountLinkUrl())
 
     fun termsOfServiceUrl(): String = format(fafProperties.account().registration().termsOfServiceUrl())

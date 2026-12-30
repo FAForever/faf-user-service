@@ -11,6 +11,7 @@ import com.faforever.userservice.backend.security.FafToken
 import com.faforever.userservice.backend.security.FafTokenService
 import com.faforever.userservice.backend.security.PasswordEncoder
 import com.faforever.userservice.backend.tos.TosService
+import com.faforever.userservice.backend.url.FafUrls
 import com.faforever.userservice.config.FafProperties
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
@@ -42,6 +43,7 @@ class RegistrationService(
     private val passwordEncoder: PasswordEncoder,
     private val fafTokenService: FafTokenService,
     private val fafProperties: FafProperties,
+    private val fafUrls: FafUrls,
     private val emailService: EmailService,
     private val metricHelper: MetricHelper,
     private val tosService: TosService,
@@ -64,8 +66,7 @@ class RegistrationService(
     }
 
     private fun onEmailTaken(desiredUsername: String, existingUsername: String, email: String) {
-        val passwordResetUrl =
-            fafProperties.account().passwordReset().passwordResetInitiateEmailUrlFormat().format(email)
+        val passwordResetUrl = fafUrls.resetInitiationUrl(email)
         emailService.sendEmailAlreadyTakenMail(desiredUsername, existingUsername, email, passwordResetUrl)
     }
 
@@ -74,7 +75,7 @@ class RegistrationService(
             FafToken.Registration(username = username, email = email),
             Duration.ofSeconds(fafProperties.account().registration().linkExpirationSeconds()),
         )
-        val activationUrl = fafProperties.account().registration().activationUrlFormat().format(token)
+        val activationUrl = fafUrls.activationUrl(token)
         emailService.sendActivationMail(username, email, activationUrl)
     }
 
