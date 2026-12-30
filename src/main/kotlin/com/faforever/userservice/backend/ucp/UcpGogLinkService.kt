@@ -21,6 +21,7 @@ class UcpGogLinkService(
         private val LOG: Logger = LoggerFactory.getLogger(UcpGogLinkService::class.java)
         private const val MIN_GOG_USERNAME_LENGTH = 1
         private const val MAX_GOG_USERNAME_LENGTH = 18
+        private const val REGISTRATION_TOKEN_LENGTH = 13 // 48 random bits, short enough for one line
         private val GOG_USERNAME_PATTERN = Regex("[a-zA-Z0-9._-]+")
     }
 
@@ -36,46 +37,60 @@ class UcpGogLinkService(
     fun getStatus(userId: Int): LinkStatus =
         LinkStatus.of(accountLinkRepository.findByUserIdAndType(userId, LinkedServiceType.GOG)?.serviceId)
 
-    fun buildGogToken(userId: Int): String =
-        fafProperties.gog().tokenFormat().format(userId)
+    fun buildGogToken(userId: Int): String = buildGogToken(userId.toString())
+
+    /** For a player without a FAF account, so without an id. */
+    fun buildRegistrationToken(): String = buildGogToken(UUID.randomUUID().toString().take(REGISTRATION_TOKEN_LENGTH))
+
+    private fun buildGogToken(content: String): String = fafProperties.gog().tokenFormat().format(content)
+
+    /** @return a success if the GOG account has [token] in its profile and the game, and nobody has linked it yet */
+    @Transactional
+    fun check(gogUsername: String, token: String): LinkResult {
+        if (gogUsername.length !in MIN_GOG_USERNAME_LENGTH..MAX_GOG_USERNAME_LENGTH ||
+            !GOG_USERNAME_PATTERN.matches(gogUsername)
+        ) {
+            LOG.debug("Rejected GOG account due to invalid username '{}'", gogUsername)
+            return LinkResult.InvalidUsername
+        }
+
+        if (isLinked(gogUsername)) {
+            LOG.debug("Rejected GOG account '{}' because it is already linked to another account", gogUsername)
+            return LinkResult.AlreadyLinkedToOther
+        }
+
+        if (!gogService.profileContainsToken(gogUsername, token)) {
+            LOG.debug("Rejected GOG account '{}' because the profile token was not found", gogUsername)
+            return LinkResult.ProfileTokenNotSet
+        }
+
+        if (!gogService.ownsForgedAlliance(gogUsername)) {
+            LOG.debug("Rejected GOG account '{}' because it does not own Forged Alliance", gogUsername)
+            return LinkResult.NoGameOwnership
+        }
+
+        return LinkResult.Success
+    }
 
     @Transactional
     fun linkToGog(userId: Int, gogUsername: String): LinkResult {
         val trimmedUsername = gogUsername.trim()
         LOG.info("Linking GOG account '{}' to FAF userId={}", trimmedUsername, userId)
 
-        if (trimmedUsername.length !in MIN_GOG_USERNAME_LENGTH..MAX_GOG_USERNAME_LENGTH ||
-            !GOG_USERNAME_PATTERN.matches(trimmedUsername)
-        ) {
-            LOG.debug("Rejected GOG link for userId={} due to invalid username '{}'", userId, trimmedUsername)
-            return LinkResult.InvalidUsername
-        }
-
         if (accountLinkRepository.findByUserIdAndType(userId, LinkedServiceType.GOG) != null) {
             LOG.debug("Rejected GOG link for userId={} because the FAF account is already linked", userId)
             return LinkResult.Failed
         }
 
-        if (accountLinkRepository.findByServiceIdAndType(trimmedUsername, LinkedServiceType.GOG) != null) {
-            LOG.debug(
-                "Rejected GOG link for userId={} because the GOG username is already linked to another account",
-                userId,
-            )
+        val result = check(trimmedUsername, buildGogToken(userId))
+        return if (result == LinkResult.Success) finalizeLink(userId, trimmedUsername) else result
+    }
+
+    /** Links a GOG account that has passed [check]. */
+    @Transactional
+    fun finalizeLink(userId: Int, gogUsername: String): LinkResult {
+        if (isLinked(gogUsername)) {
             return LinkResult.AlreadyLinkedToOther
-        }
-
-        val token = buildGogToken(userId)
-        if (!gogService.profileContainsToken(trimmedUsername, token)) {
-            LOG.debug("Rejected GOG link for userId={} because the profile token was not found", userId)
-            return LinkResult.ProfileTokenNotSet
-        }
-
-        if (!gogService.ownsForgedAlliance(trimmedUsername)) {
-            LOG.debug(
-                "Rejected GOG link for userId={} because the GOG account does not own Forged Alliance",
-                userId,
-            )
-            return LinkResult.NoGameOwnership
         }
 
         accountLinkRepository.persist(
@@ -83,7 +98,7 @@ class UcpGogLinkService(
                 id = UUID.randomUUID().toString(),
                 userId = userId,
                 type = LinkedServiceType.GOG,
-                serviceId = trimmedUsername,
+                serviceId = gogUsername,
                 isPublic = false,
                 ownership = true,
             ),
@@ -92,4 +107,7 @@ class UcpGogLinkService(
         LOG.info("Linked user {} to GOG", userId)
         return LinkResult.Success
     }
+
+    private fun isLinked(gogUsername: String): Boolean =
+        accountLinkRepository.findByServiceIdAndType(gogUsername, LinkedServiceType.GOG) != null
 }

@@ -2,18 +2,23 @@ package com.faforever.userservice.ui.view.registration
 
 import com.faforever.userservice.backend.account.EmailStatusResponse
 import com.faforever.userservice.backend.account.RegistrationService
+import com.faforever.userservice.backend.account.SteamSignInService
 import com.faforever.userservice.backend.account.UsernameStatus
 import com.faforever.userservice.backend.account.UsernameValidator
 import com.faforever.userservice.backend.altcha.AltchaService
+import com.faforever.userservice.backend.ucp.UcpGogLinkService
 import com.faforever.userservice.backend.url.FafUrls
 import com.faforever.userservice.config.FafProperties
 import com.faforever.userservice.ui.component.Altcha
 import com.faforever.userservice.ui.component.FafLogo
+import com.faforever.userservice.ui.component.FontAwesomeIcon
+import com.faforever.userservice.ui.component.GogVerification
 import com.faforever.userservice.ui.component.SocialIcons
 import com.faforever.userservice.ui.layout.CardLayout
 import com.faforever.userservice.ui.layout.CompactHorizontalLayout
 import com.faforever.userservice.ui.layout.CompactVerticalLayout
 import com.vaadin.flow.component.Text
+import com.vaadin.flow.component.UI
 import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.button.ButtonVariant
 import com.vaadin.flow.component.checkbox.Checkbox
@@ -29,16 +34,27 @@ import com.vaadin.flow.component.textfield.TextField
 import com.vaadin.flow.data.binder.Binder
 import com.vaadin.flow.data.validator.EmailValidator
 import com.vaadin.flow.data.value.ValueChangeMode
+import com.vaadin.flow.router.BeforeEnterEvent
+import com.vaadin.flow.router.BeforeEnterObserver
 import com.vaadin.flow.router.Route
+import com.vaadin.flow.server.VaadinSession
+import java.util.UUID
 
 @Route("/register", layout = CardLayout::class)
 class RegisterView(
     private val registrationService: RegistrationService,
     private val altchaService: AltchaService,
+    private val steamSignInService: SteamSignInService,
+    private val ucpGogLinkService: UcpGogLinkService,
     fafProperties: FafProperties,
     fafUrls: FafUrls,
 ) :
-    CompactVerticalLayout() {
+    CompactVerticalLayout(), BeforeEnterObserver {
+    companion object {
+        private const val STEAM_STATE_SESSION_ATTR = "register.steamState"
+        private const val GOG_TOKEN_SESSION_ATTR = "register.gogToken"
+    }
+
     class RegistrationInfo {
         var username: String = ""
         var email: String = ""
@@ -58,6 +74,21 @@ class RegisterView(
             setWidthFull()
             valueChangeMode = ValueChangeMode.LAZY
         }
+
+    private var steamId: String? = null
+    private var gogUsername: String? = null
+    private val ownershipInfo = Div(getTranslation("register.ownership.info")).apply {
+        setWidthFull()
+        addClassName("device-info")
+    }
+    private val steamButton =
+        Button(getTranslation("register.steam.action")) { goToSteam() }.apply {
+            setWidthFull()
+            // Not Steam's own picture: it would tell Steam about everybody who opens this page
+            icon = FontAwesomeIcon().apply { addClassNames("fab", "fa-steam") }
+        }
+    private val gogButton =
+        Button(getTranslation("register.gog.action")) { openGogDialog() }.apply { setWidthFull() }
 
     private val submit =
         Button(getTranslation("register.action")) { register() }.apply {
@@ -130,6 +161,7 @@ class RegisterView(
                 ),
             )
 
+        add(ownershipInfo, steamButton, gogButton)
         add(username, email, termsOfServiceLayout, privacyPolicyLayout, rulesLayout)
 
         if (fafProperties.altcha().enabled()) {
@@ -177,6 +209,61 @@ class RegisterView(
         binder.addStatusChangeListener { submit.isEnabled = it.binder.isValid }
     }
 
+    private fun goToSteam() {
+        val state = UUID.randomUUID().toString()
+        VaadinSession.getCurrent().setAttribute(STEAM_STATE_SESSION_ATTR, state)
+        UI.getCurrent().page.setLocation(steamSignInService.buildSteamUrl(null, state))
+    }
+
+    private fun openGogDialog() {
+        // Kept for the session, so that it is still the one in the profile when the page is loaded again
+        val session = VaadinSession.getCurrent()
+        val token = session.getAttribute(GOG_TOKEN_SESSION_ATTR) as? String
+            ?: ucpGogLinkService.buildRegistrationToken().also { session.setAttribute(GOG_TOKEN_SESSION_ATTR, it) }
+
+        Dialog().apply {
+            headerTitle = getTranslation("register.gog.action")
+            width = "36rem"
+            add(
+                GogVerification(token, { ucpGogLinkService.check(it, token) }) {
+                    gogUsername = it
+                    ownershipInfo.text = getTranslation("register.gog.confirmed")
+                    hideOwnershipButtons()
+                    close()
+                },
+            )
+            open()
+        }
+    }
+
+    private fun hideOwnershipButtons() {
+        steamButton.isVisible = false
+        gogButton.isVisible = false
+    }
+
+    override fun beforeEnter(event: BeforeEnterEvent) {
+        val token = event.location.queryParameters.parameters[SteamSignInService.TOKEN_PARAM]?.firstOrNull() ?: return
+        val session = VaadinSession.getCurrent()
+        val confirmedId = steamSignInService.readSteamId(
+            token,
+            session.getAttribute(STEAM_STATE_SESSION_ATTR) as? String,
+        )
+        session.setAttribute(STEAM_STATE_SESSION_ATTR, null)
+
+        ownershipInfo.text = getTranslation(
+            when (confirmedId?.let { registrationService.steamStatus(it) }) {
+                null -> "login.steam.failed"
+                RegistrationService.SteamStatus.ALREADY_LINKED -> "register.steam.alreadyLinked"
+                RegistrationService.SteamStatus.NO_GAME_OWNERSHIP -> "ucp.accountLinking.result.noGameOwnership"
+                RegistrationService.SteamStatus.AVAILABLE -> {
+                    steamId = confirmedId
+                    hideOwnershipButtons()
+                    "register.steam.confirmed"
+                }
+            },
+        )
+    }
+
     private fun register() {
         val validationStatus = binder.validate()
         if (validationStatus.hasErrors()) {
@@ -187,7 +274,7 @@ class RegisterView(
             return
         }
 
-        registrationService.register(username.value, email.value)
+        registrationService.register(username.value, email.value, steamId, gogUsername)
 
         Dialog().apply {
             add(H2(getTranslation("register.success")))
