@@ -1,5 +1,6 @@
 package com.faforever.userservice.backend.email
 
+import com.faforever.userservice.backend.url.RequestDomain
 import com.faforever.userservice.config.FafProperties
 import io.quarkus.runtime.Startup
 import io.quarkus.runtime.StartupEvent
@@ -12,7 +13,10 @@ import java.nio.file.Path
 
 @Startup
 @Singleton
-class MailBodyBuilder(private val properties: FafProperties) {
+class MailBodyBuilder(
+    private val properties: FafProperties,
+    private val requestDomain: RequestDomain,
+) {
     companion object {
         private val log: Logger = LoggerFactory.getLogger(MailBodyBuilder::class.java)
     }
@@ -106,6 +110,11 @@ class MailBodyBuilder(private val properties: FafProperties) {
     private fun populate(template: Template, variables: Map<String, String>): String {
         validateVariables(template, variables.keys)
         var templateBody = loadAndValidateTemplate(template)
+        // Optional so templates and service can be deployed independently.
+        // Resolve before inserting any user-supplied values.
+        if ("{{domain}}" in templateBody) {
+            templateBody = templateBody.replace("{{domain}}", requestDomain.name)
+        }
         log.trace("Raw template body: {}", templateBody)
         for ((key, value) in variables) {
             val variable = "{{$key}}"
