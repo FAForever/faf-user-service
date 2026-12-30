@@ -11,6 +11,7 @@ import com.faforever.userservice.backend.domain.UserRepository
 import com.faforever.userservice.backend.email.EmailService
 import com.faforever.userservice.backend.steam.SteamService
 import com.faforever.userservice.backend.tos.TosService
+import com.faforever.userservice.backend.url.RequestDomain
 import com.faforever.userservice.config.FafProperties
 import io.quarkus.mailer.MockMailbox
 import io.quarkus.test.InjectMock
@@ -18,6 +19,7 @@ import io.quarkus.test.junit.QuarkusTest
 import io.quarkus.test.junit.mockito.InjectSpy
 import jakarta.inject.Inject
 import org.hamcrest.MatcherAssert.assertThat
+import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.hasSize
 import org.hamcrest.Matchers.`is`
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -46,6 +48,9 @@ class RegistrationServiceTest {
 
         private val user = User(1, USERNAME, PASSWORD, EMAIL, null, null)
     }
+
+    @InjectMock
+    private lateinit var requestDomain: RequestDomain
 
     @InjectSpy
     private lateinit var emailService: EmailService
@@ -80,6 +85,7 @@ class RegistrationServiceTest {
     @BeforeEach
     fun setup() {
         mailbox.clear()
+        whenever(requestDomain.name).thenReturn("ru.faforever.com")
     }
 
     @Test
@@ -135,6 +141,7 @@ class RegistrationServiceTest {
         assertThat(sent, hasSize(1))
         val actual = sent[0]
         assertEquals(fafProperties.account().registration().welcomeSubject(), actual.subject)
+        assertThat(actual.html, containsString("https://www.ru.faforever.com/account/link"))
     }
 
     @Test
