@@ -11,8 +11,13 @@ import jakarta.enterprise.context.RequestScoped
 @RequestScoped
 class RequestDomain(fafProperties: FafProperties, request: HttpServerRequest) {
 
+    // A gateway can serve several hostnames. Keep the host check even when
+    // FAF-Region is present, and support direct requests without that header.
+    private val regionHeader = request.getHeader("FAF-Region")
+
     val name: String = request.authority()?.host().orEmpty().lowercase().let { host ->
         fafProperties.regions().orElse(emptyList())
+            .filter { regionHeader == null || it == regionHeader }
             .map { region -> "$region.${fafProperties.domain()}" }
             .firstOrNull { regionalDomain -> host.endsWith(".$regionalDomain") }
             ?: fafProperties.domain()

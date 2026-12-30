@@ -31,7 +31,7 @@
               href="https://imgur.com/a/enuUlAb">this guide</a>).
           </p>
         </mj-text>
-        <mj-button href="https://www.faforever.com/account/link">
+        <mj-button href="https://www.{{domain}}/account/link">
           Link to Steam
         </mj-button>
         <mj-divider border-width="2px" border-color="lightgrey" padding-bottom="0px"/>
@@ -45,7 +45,7 @@
           <p>You will need to install our client to chat with other player launch games, download maps & mods..
           </p>
         </mj-text>
-        <mj-button href="https://www.faforever.com/play">
+        <mj-button href="https://www.{{domain}}/play">
           Download FAF client
         </mj-button>
         <mj-divider border-width="2px" border-color="lightgrey" padding-bottom="0px"/>
@@ -63,17 +63,17 @@
 
     <mj-section background-color="#ffffff" padding-top="0px">
       <mj-column>
-        <mj-button href="https://forum.faforever.com/category/18/frequently-asked-questions">
+        <mj-button href="https://forum.{{domain}}/category/18/frequently-asked-questions">
           Open FAQ
         </mj-button>
       </mj-column>
       <mj-column>
-        <mj-button href="https://wiki.faforever.com">
+        <mj-button href="https://wiki.{{domain}}">
           Open Wiki
         </mj-button>
       </mj-column>
       <mj-column>
-        <mj-button href="https://forum.faforever.com">
+        <mj-button href="https://forum.{{domain}}">
           Open Forum
         </mj-button>
       </mj-column>
@@ -92,7 +92,7 @@
     <mj-section background-color="gray" padding="0">
       <mj-column>
         <mj-text color="#d3d3d3">
-            <p>Should you ever want to delete your account, you may do so in our <a href="https://user.faforever.com/ucp">User Control Panel</a>.
+            <p>Should you ever want to delete your account, you may do so in our <a href="https://user.{{domain}}/ucp">User Control Panel</a>.
           </p>
         </mj-text>
       </mj-column>

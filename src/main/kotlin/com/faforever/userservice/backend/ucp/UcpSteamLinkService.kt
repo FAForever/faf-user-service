@@ -7,7 +7,7 @@ import com.faforever.userservice.backend.metrics.MetricHelper
 import com.faforever.userservice.backend.security.FafToken
 import com.faforever.userservice.backend.security.FafTokenService
 import com.faforever.userservice.backend.steam.SteamService
-import com.faforever.userservice.config.FafProperties
+import com.faforever.userservice.backend.url.FafUrls
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import org.slf4j.Logger
@@ -20,7 +20,7 @@ class UcpSteamLinkService(
     private val steamService: SteamService,
     private val accountLinkRepository: AccountLinkRepository,
     private val fafTokenService: FafTokenService,
-    private val fafProperties: FafProperties,
+    private val fafUrls: FafUrls,
     private val metricHelper: MetricHelper,
 ) {
     companion object {
@@ -43,10 +43,8 @@ class UcpSteamLinkService(
             Duration.ofHours(6),
         )
         metricHelper.incrementUserSteamLinkRequestedCounter()
-        return steamService.buildLoginUrl(redirectUrl(token))
+        return steamService.buildLoginUrl(fafUrls.steamLinkUrl(token), fafUrls.steamRealm())
     }
-
-    private fun redirectUrl(token: String) = fafProperties.steam().linkToSteamRedirectUrlFormat().format(token)
 
     fun linkToSteam(parameters: Map<String, List<String>>): LinkResult {
         val token = parameters["token"]?.firstOrNull()
@@ -66,7 +64,7 @@ class UcpSteamLinkService(
         }
 
         val steamId = when (
-            val result = steamService.parseSteamIdFromRequestParameters(parameters, redirectUrl(token))
+            val result = steamService.parseSteamIdFromRequestParameters(parameters, fafUrls.steamLinkUrl(token))
         ) {
             is SteamService.ParsingResult.ExtractedId -> result.steamId
             else -> null

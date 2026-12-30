@@ -25,6 +25,24 @@ class FafUrlsTest {
     }
 
     @Test
+    fun `activation links keep their token and local overrides`() {
+        val path = "/register/activate?token=abc"
+        assertThat(fafUrls.userServiceUrl("https://user.faforever.com"), equalTo("https://user.ru.faforever.com"))
+        assertThat(
+            fafUrls.userServiceUrl("https://user.faforever.com/ucp/linking/confirm?token=abc"),
+            equalTo("https://user.ru.faforever.com/ucp/linking/confirm?token=abc"),
+        )
+        assertThat(
+            fafUrls.userServiceUrl("https://user.faforever.com$path"),
+            equalTo("https://user.ru.faforever.com/register/activate?token=abc"),
+        )
+        assertThat(
+            fafUrls.userServiceUrl("http://localhost:8080$path"),
+            equalTo("http://localhost:8080/register/activate?token=abc"),
+        )
+    }
+
+    @Test
     fun `urls are on the domain of the request`() {
         assertThat(fafUrls.lobbyAccessUri(), equalTo(URI.create("wss://ws.ru.faforever.com")))
         assertThat(fafUrls.replayAccessUri(), equalTo(URI.create("wss://replay-ws.ru.faforever.com")))
