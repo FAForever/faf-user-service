@@ -9,8 +9,6 @@ import java.util.HexFormat
  */
 @ApplicationScoped
 class PasswordEncoder {
-    private val sha256 = MessageDigest.getInstance("SHA-256")
-
     fun encode(rawPassword: CharSequence): String =
         HexFormat.of().formatHex(digest(rawPassword))
 
@@ -18,7 +16,8 @@ class PasswordEncoder {
         hashEquals(encodedPassword, encode(rawPassword))
 
     private fun digest(rawPassword: CharSequence): ByteArray =
-        sha256.digest(rawPassword.toString().toByteArray(Charsets.UTF_8))
+        // MessageDigest is not thread-safe, so it must not be shared between requests
+        MessageDigest.getInstance("SHA-256").digest(rawPassword.toString().toByteArray(Charsets.UTF_8))
 
     fun hashEquals(expected: String, actual: String): Boolean {
         if (expected.length != actual.length) {
