@@ -2,48 +2,47 @@ package com.faforever.userservice.backend.account
 
 import com.faforever.userservice.backend.security.HmacService
 import com.faforever.userservice.config.FafProperties
-import io.quarkus.rest.client.reactive.ClientExceptionMapper
-import io.smallrye.common.annotation.Blocking
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.enterprise.context.ApplicationScoped
-import jakarta.ws.rs.POST
+import jakarta.ws.rs.GET
+import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
+import jakarta.ws.rs.PathParam
+import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.MultivaluedHashMap
 import jakarta.ws.rs.core.MultivaluedMap
-import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.rest.client.annotation.RegisterClientHeaders
 import org.eclipse.microprofile.rest.client.ext.ClientHeadersFactory
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient
+import java.util.UUID
 
-class WikiJsGraphqlException(message: String) : RuntimeException(message)
+data class WikiJsSearchResponse(val total: Int, val users: List<WikiJsUser>)
 
-data class WikiJsDeletionRequest(val fafId: Int)
+data class WikiJsUser(val id: UUID, val email: String)
 
-data class WikiJsDeletionResult(val fafId: Int, val status: String)
-
-data class WikiJsGraphqlRequest(val query: String)
-
-data class WikiJsGraphqlError(val message: String)
-
-data class WikiJsSearchResponse(
-    val data: SearchData?,
-    val errors: List<WikiJsGraphqlError>?,
+data class WikiJsUserDetail(
+    val id: UUID,
+    val email: String,
+    val isSystem: Boolean,
+    val hasAvatar: Boolean,
+    val auth: List<Provider>,
 ) {
-    data class SearchData(val users: SearchUsers)
-    data class SearchUsers(val search: List<WikiJsUser>)
+    data class Provider(val strategyKey: String, val config: Config)
+    data class Config(val id: String?, val email: String?)
 }
 
-data class WikiJsUser(val id: Int, val name: String)
+data class WikiJsDeactivation(
+    val name: String = "Deleted User",
+    val handle: String = "",
+    @get:JsonProperty("isActive") val active: Boolean = false,
+    @get:JsonProperty("isVerified") val verified: Boolean = false,
+    val groups: List<UUID> = emptyList(),
+    val meta: Map<String, String> = emptyMap(),
+    val prefs: Map<String, String> = emptyMap(),
+)
 
-data class WikiJsDeleteResponse(
-    val data: DeleteData?,
-    val errors: List<WikiJsGraphqlError>?,
-) {
-    data class DeleteData(val users: DeleteUsers)
-    data class DeleteUsers(val delete: DeleteResult)
-    data class DeleteResult(val responseResult: ResponseResult)
-    data class ResponseResult(val succeeded: Boolean, val errorCode: Int?, val message: String?)
-}
+data class WikiJsUpdateResponse(val ok: Boolean)
 
 @ApplicationScoped
 class WikiJsClientHeadersFactory(
@@ -54,8 +53,12 @@ class WikiJsClientHeadersFactory(
         incomingHeaders: MultivaluedMap<String, String>,
         clientOutgoingHeaders: MultivaluedMap<String, String>,
     ): MultivaluedMap<String, String> {
+        // Local stacks can run without a wiki key. A deletion must still fail if it is missing.
+        val token = fafProperties.wikijs().token().filter { it.isNotBlank() }.orElseThrow {
+            IllegalStateException("WIKIJS_API_TOKEN is required for Wiki.js deactivation")
+        }
         val headers = MultivaluedHashMap<String, String>()
-        headers.add(HttpHeaders.AUTHORIZATION, "Bearer ${fafProperties.wikijs().token()}")
+        headers.add(HttpHeaders.AUTHORIZATION, "Bearer $token")
 
         fafProperties.jwt().hmac()?.let { hmacConfig ->
             headers.add("X-HMAC", hmacService.generateHmacToken(hmacConfig.message(), hmacConfig.secret()))
@@ -65,34 +68,19 @@ class WikiJsClientHeadersFactory(
     }
 }
 
-@Path("/")
+@Path("/users")
 @ApplicationScoped
 @RegisterRestClient(configKey = "wikijs-api")
 @RegisterClientHeaders(WikiJsClientHeadersFactory::class)
 interface WikiJsClient {
+    @GET
+    fun search(@QueryParam("filter") email: String): WikiJsSearchResponse
 
-    companion object {
-        @JvmStatic
-        @ClientExceptionMapper
-        @Blocking
-        fun toException(response: Response): RuntimeException? =
-            if (response.status !in 200..299) {
-                WikiJsGraphqlException(
-                    "WikiJS request failed with status ${response.status}: " +
-                        response.readEntity(String::class.java),
-                )
-            } else {
-                null
-            }
-    }
+    @GET
+    @Path("/{id}")
+    fun getUser(@PathParam("id") id: UUID): WikiJsUserDetail
 
-    @POST
-    @Path("delete-by-faf-id")
-    fun deleteByFafId(request: WikiJsDeletionRequest): WikiJsDeletionResult
-
-    @POST
-    fun search(request: WikiJsGraphqlRequest): WikiJsSearchResponse
-
-    @POST
-    fun delete(request: WikiJsGraphqlRequest): WikiJsDeleteResponse
+    @PUT
+    @Path("/{id}")
+    fun update(@PathParam("id") id: UUID, body: WikiJsDeactivation): WikiJsUpdateResponse
 }

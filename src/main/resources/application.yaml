@@ -78,9 +78,7 @@ faf:
   nodebb:
     admin-token: ${NODEBB_ADMIN_TOKEN}
   wikijs:
-    token: ${WIKIJS_TOKEN}
-    use-v3: ${WIKIJS_USE_V3:false}
-    replace-user-id: ${WIKIJS_REPLACE_USER_ID:42}
+    token: ${WIKIJS_API_TOKEN:}
   gog:
     token-format: "{{FAF:%s}}"
     forged-alliance-product-id: "1444785261"
@@ -120,7 +118,7 @@ quarkus:
     nodebb-write-api:
       url: ${NODEBB_WRITE_API_URL:https://forum.faforever.com/api/v3}
     wikijs-api:
-      url: ${WIKIJS_GRAPHQL_URL:https://wiki.faforever.com/graphql}
+      url: ${WIKIJS_API_URL:https://wiki.${faf.domain}/_api}
   mailer:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:0}
@@ -182,7 +180,7 @@ quarkus:
       nodebb-write-api:
         url: ${NODEBB_WRITE_API_URL:http://localhost:9999/nodebb-write-disabled}
       wikijs-api:
-        url: ${WIKIJS_GRAPHQL_URL:http://localhost:9999/wikijs-disabled}
+        url: ${WIKIJS_API_URL:http://localhost:9999/wikijs-disabled}
   faf:
     environment: ${FAF_ENVIRONMENT:dev}
     account:
@@ -206,9 +204,6 @@ quarkus:
       hmac-key: dev-hmac-key-not-for-production
     nodebb:
       admin-token: ${NODEBB_ADMIN_TOKEN:dev-nodebb-token-do-not-use}
-    wikijs:
-      token: ${WIKIJS_TOKEN:dev-wikijs-token-do-not-use}
-      replace-user-id: ${WIKIJS_REPLACE_USER_ID:42}
     irc:
       fixed:
         users:

@@ -22,93 +22,35 @@ class AccountDeletionWikiJsConsumer(
             return
         }
 
-        LOG.info("Deleting WikiJS account for deleted FAF user id {}", event.userId)
+        require(event.userId > 0) { "Invalid FAF id for Wiki.js deactivation" }
 
-        if (fafProperties.wikijs().useV3()) {
-            require(event.userId > 0) { "Invalid FAF id for WikiJS deletion" }
-            val result = wikiJsClient.deleteByFafId(WikiJsDeletionRequest(event.userId))
-            check(result.fafId == event.userId && result.status in setOf("deleted", "absent")) {
-                "WikiJS did not confirm deletion for FAF user id ${event.userId}"
-            }
-            LOG.info("WikiJS deletion for FAF user id {} returned {}", event.userId, result.status)
+        // The FAF OIDC adapter reserves this alias for the player's immutable Hydra subject.
+        // Leave it in place so retries and later sign-ins still resolve to the disabled account.
+        val email = "faf-${event.userId}@users.faforever.invalid"
+        val result = wikiJsClient.search(email)
+
+        // Wiki.js filters both names and emails by substring. An incomplete result is ambiguous.
+        check(result.total == result.users.size) { "Incomplete Wiki.js user search for FAF id ${event.userId}" }
+        val matches = result.users.filter { it.email == email }
+        if (matches.isEmpty()) {
+            LOG.info("No Wiki.js account for FAF id {}", event.userId)
             return
         }
 
-        val wikiUserId = findWikiUserId(event.username, event.userId)
+        val id = matches.single().id
+        val user = wikiJsClient.getUser(id)
+        val link = user.auth.singleOrNull { it.strategyKey == "faf-hydra" }?.config
+        check(
+            user.id == id && !user.isSystem && user.email == email &&
+                link?.id == event.userId.toString() && link.email == email,
+        ) { "Wiki.js identity mismatch for FAF id ${event.userId}" }
 
-        if (wikiUserId == null) {
-            LOG.info("WikiJS account not found for deleted FAF user id {}", event.userId)
-            return
+        // Deactivation also ends existing sessions. Keep the UUID and all authored content.
+        check(wikiJsClient.update(id, WikiJsDeactivation()).ok) {
+            "Wiki.js did not confirm deactivation for FAF id ${event.userId}"
         }
-
-        LOG.info("Found WikiJS user id {} for deleted FAF user id {}", wikiUserId, event.userId)
-        deleteWikiUser(wikiUserId, event.userId)
-        LOG.info("Deleted WikiJS account {} for FAF user id {}", wikiUserId, event.userId)
-    }
-
-    private fun findWikiUserId(username: String, userId: Int): Int? {
-        val escapedUsername = escapeGraphqlString(username)
-        val query = """
-            {
-              users {
-                search(query: "$escapedUsername") {
-                  id
-                  name
-                }
-              }
-            }
-        """.trimIndent()
-
-        val response = wikiJsClient.search(WikiJsGraphqlRequest(query))
-
-        response.errors?.let { errors ->
-            error("WikiJS GraphQL response contained errors for FAF user id $userId: $errors")
-        }
-
-        val users = response.data?.users?.search
-            ?: error("WikiJS search response did not contain data.users.search for FAF user id $userId")
-
-        val matches = users.filter { it.name == username }
-
-        return when (matches.size) {
-            0 -> null
-            1 -> matches[0].id
-            else -> error("WikiJS search returned ${matches.size} users named '$username' for FAF user id $userId")
-        }
-    }
-
-    private fun escapeGraphqlString(value: String): String =
-        value
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-
-    private fun deleteWikiUser(wikiUserId: Int, userId: Int) {
-        val replaceUserId = fafProperties.wikijs().replaceUserId()
-        val mutation = """
-            mutation {
-              users {
-                delete(id: $wikiUserId, replaceId: $replaceUserId) {
-                  responseResult {
-                    succeeded
-                    errorCode
-                    message
-                  }
-                }
-              }
-            }
-        """.trimIndent()
-
-        val response = wikiJsClient.delete(WikiJsGraphqlRequest(mutation))
-
-        response.errors?.let { errors ->
-            error("WikiJS GraphQL response contained errors for FAF user id $userId: $errors")
-        }
-
-        val responseResult = response.data?.users?.delete?.responseResult
-            ?: error("WikiJS delete response did not contain data.users.delete.responseResult for FAF user id $userId")
-
-        if (!responseResult.succeeded) {
-            error("WikiJS delete failed for FAF user id $userId: $responseResult")
-        }
+        // Wiki.js 3.14 only exposes avatar removal to the account owner. Flag for manual cleanup.
+        check(!user.hasAvatar) { "Wiki.js avatar requires manual removal for FAF id ${event.userId}" }
+        LOG.info("Deactivated Wiki.js account for FAF id {}", event.userId)
     }
 }

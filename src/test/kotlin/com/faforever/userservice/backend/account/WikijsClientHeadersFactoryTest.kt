@@ -9,8 +9,10 @@ import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import java.util.Optional
 
 class WikijsClientHeadersFactoryTest {
 
@@ -21,9 +23,19 @@ class WikijsClientHeadersFactoryTest {
     private val factory = WikiJsClientHeadersFactory(fafProperties, HmacService())
 
     @Test
+    fun rejectsMissingTokenBeforeMakingARequest() {
+        whenever(fafProperties.wikijs()).thenReturn(wikijs)
+        whenever(wikijs.token()).thenReturn(Optional.empty(), Optional.of(" "))
+
+        repeat(2) {
+            assertThrows<IllegalStateException> { factory.update(MultivaluedHashMap(), MultivaluedHashMap()) }
+        }
+    }
+
+    @Test
     fun updateAddsAuthorizationAndHmacHeadersWhenHmacConfigured() {
         whenever(fafProperties.wikijs()).thenReturn(wikijs)
-        whenever(wikijs.token()).thenReturn("wikijs-token")
+        whenever(wikijs.token()).thenReturn(Optional.of("wikijs-token"))
         whenever(fafProperties.jwt()).thenReturn(jwt)
         whenever(jwt.hmac()).thenReturn(hmac)
         whenever(hmac.message()).thenReturn("helloFaf")
@@ -38,7 +50,7 @@ class WikijsClientHeadersFactoryTest {
     @Test
     fun updateOmitsHmacHeaderWhenHmacNotConfigured() {
         whenever(fafProperties.wikijs()).thenReturn(wikijs)
-        whenever(wikijs.token()).thenReturn("wikijs-token")
+        whenever(wikijs.token()).thenReturn(Optional.of("wikijs-token"))
         whenever(fafProperties.jwt()).thenReturn(jwt)
         whenever(jwt.hmac()).thenReturn(null)
 
