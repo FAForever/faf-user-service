@@ -67,11 +67,7 @@ interface FafProperties {
     }
 
     interface WikiJs {
-        @NotBlank
-        fun token(): String
-
-        @WithDefault("42")
-        fun replaceUserId(): Int
+        fun token(): Optional<String>
     }
 
     fun gog(): Gog
