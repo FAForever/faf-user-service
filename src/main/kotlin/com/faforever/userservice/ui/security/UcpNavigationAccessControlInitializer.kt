@@ -43,7 +43,11 @@ private class UcpNavigationAccessControl : NavigationAccessControl() {
 private object UcpPrincipalRequestInterceptor : VaadinRequestInterceptor {
     override fun requestStart(request: VaadinRequest, response: VaadinResponse?) {
         if (request is VaadinServletRequest) {
-            request.service.setCurrentInstances(UcpPrincipalVaadinServletRequest(request), response)
+            val wrappedRequest = UcpPrincipalVaadinServletRequest(request)
+            // Vaadin only keeps a weak reference to the current request. Without a strong reference
+            // the wrapper can be garbage collected while the request is still being handled.
+            request.setAttribute(UcpPrincipalVaadinServletRequest::class.java.name, wrappedRequest)
+            request.service.setCurrentInstances(wrappedRequest, response)
         }
     }
 
