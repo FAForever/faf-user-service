@@ -24,6 +24,16 @@ class AccountDeletionWikiJsConsumer(
 
         LOG.info("Deleting WikiJS account for deleted FAF user id {}", event.userId)
 
+        if (fafProperties.wikijs().useV3()) {
+            require(event.userId > 0) { "Invalid FAF id for WikiJS deletion" }
+            val result = wikiJsClient.deleteByFafId(WikiJsDeletionRequest(event.userId))
+            check(result.fafId == event.userId && result.status in setOf("deleted", "absent")) {
+                "WikiJS did not confirm deletion for FAF user id ${event.userId}"
+            }
+            LOG.info("WikiJS deletion for FAF user id {} returned {}", event.userId, result.status)
+            return
+        }
+
         val wikiUserId = findWikiUserId(event.username, event.userId)
 
         if (wikiUserId == null) {

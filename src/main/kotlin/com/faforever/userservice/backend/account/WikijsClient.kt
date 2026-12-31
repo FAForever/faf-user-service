@@ -17,6 +17,10 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient
 
 class WikiJsGraphqlException(message: String) : RuntimeException(message)
 
+data class WikiJsDeletionRequest(val fafId: Int)
+
+data class WikiJsDeletionResult(val fafId: Int, val status: String)
+
 data class WikiJsGraphqlRequest(val query: String)
 
 data class WikiJsGraphqlError(val message: String)
@@ -74,13 +78,17 @@ interface WikiJsClient {
         fun toException(response: Response): RuntimeException? =
             if (response.status !in 200..299) {
                 WikiJsGraphqlException(
-                    "WikiJS GraphQL request failed with status ${response.status}: " +
+                    "WikiJS request failed with status ${response.status}: " +
                         response.readEntity(String::class.java),
                 )
             } else {
                 null
             }
     }
+
+    @POST
+    @Path("delete-by-faf-id")
+    fun deleteByFafId(request: WikiJsDeletionRequest): WikiJsDeletionResult
 
     @POST
     fun search(request: WikiJsGraphqlRequest): WikiJsSearchResponse

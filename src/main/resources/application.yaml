@@ -79,6 +79,7 @@ faf:
     admin-token: ${NODEBB_ADMIN_TOKEN}
   wikijs:
     token: ${WIKIJS_TOKEN}
+    use-v3: ${WIKIJS_USE_V3:false}
     replace-user-id: ${WIKIJS_REPLACE_USER_ID:42}
   gog:
     token-format: "{{FAF:%s}}"

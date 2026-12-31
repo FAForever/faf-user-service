@@ -22,6 +22,34 @@ class AccountDeletionWikiJsConsumerTest {
     )
 
     @Test
+    fun v3UsesOnlyTheStableIdAndAcceptsRedelivery() {
+        mockExternalConsumersEnabled(true)
+        whenever(fafProperties.wikijs().useV3()).thenReturn(true)
+        whenever(wikiJsClient.deleteByFafId(WikiJsDeletionRequest(1)))
+            .thenReturn(WikiJsDeletionResult(1, "deleted"), WikiJsDeletionResult(1, "absent"))
+
+        consumer.handle(event())
+        consumer.handle(event().copy(username = "renamed"))
+
+        verify(wikiJsClient, never()).search(any())
+        verify(wikiJsClient, never()).delete(any())
+    }
+
+    @Test
+    fun v3RejectsUnconfirmedOrWrongAccountAndNeverFallsBackToName() {
+        mockExternalConsumersEnabled(true)
+        whenever(fafProperties.wikijs().useV3()).thenReturn(true)
+        whenever(wikiJsClient.deleteByFafId(WikiJsDeletionRequest(1)))
+            .thenReturn(WikiJsDeletionResult(2, "deleted"), WikiJsDeletionResult(1, "error"))
+            .thenThrow(IllegalStateException("offline"))
+
+        repeat(3) { assertThrows<IllegalStateException> { consumer.handle(event()) } }
+        assertThrows<IllegalArgumentException> { consumer.handle(event().copy(userId = 0)) }
+        verify(wikiJsClient, never()).search(any())
+        verify(wikiJsClient, never()).delete(any())
+    }
+
+    @Test
     fun handleDeletesWikiJsUserWhenUserExists() {
         mockExternalConsumersEnabled(true)
 
@@ -162,6 +190,7 @@ class AccountDeletionWikiJsConsumerTest {
 
         consumer.handle(event())
 
+        verify(wikiJsClient, never()).deleteByFafId(any())
         verify(wikiJsClient, never()).search(any())
         verify(wikiJsClient, never()).delete(any())
     }

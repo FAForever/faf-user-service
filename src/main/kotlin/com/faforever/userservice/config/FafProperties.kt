@@ -70,6 +70,9 @@ interface FafProperties {
         @NotBlank
         fun token(): String
 
+        @WithDefault("false")
+        fun useV3(): Boolean
+
         @WithDefault("42")
         fun replaceUserId(): Int
     }
