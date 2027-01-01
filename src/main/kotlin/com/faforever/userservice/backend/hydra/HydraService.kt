@@ -76,16 +76,28 @@ class HydraService(
     fun getLoginRequest(challenge: String): OAuth2LoginRequest = hydraClient.getLoginRequest(challenge)
 
     @Transactional
-    fun login(challenge: String, usernameOrEmail: String, password: String, ip: IpAddress): LoginResponse {
+    fun login(challenge: String, usernameOrEmail: String, password: String, ip: IpAddress): LoginResponse =
+        answerLoginRequest(challenge) { requiresGameOwnership ->
+            loginService.login(usernameOrEmail, password, ip, requiresGameOwnership)
+        }
+
+    @Transactional
+    fun loginViaSteam(challenge: String, steamId: String, ip: IpAddress): LoginResponse =
+        answerLoginRequest(challenge) { requiresGameOwnership ->
+            loginService.loginViaSteam(steamId, ip, requiresGameOwnership)
+        }
+
+    private fun answerLoginRequest(challenge: String, login: (Boolean) -> LoginResult): LoginResponse {
         val loginRequest = getLoginRequest(challenge)
         val lobbyRequested = loginRequest.requestedScope?.contains(OAuthScope.LOBBY) ?: false
         val lobbyDefault = loginRequest.requestedScope.isNullOrEmpty() &&
             loginRequest.client.scope?.contains(OAuthScope.LOBBY) ?: false
         val requiresGameOwnership = lobbyRequested || lobbyDefault
 
-        return when (val loginResult = loginService.login(usernameOrEmail, password, ip, requiresGameOwnership)) {
+        return when (val loginResult = login(requiresGameOwnership)) {
             is LoginResult.ThrottlingActive -> LoginResponse.FailedLogin(loginResult)
             is LoginResult.RecoverableLoginOrCredentialsMismatch -> LoginResponse.FailedLogin(loginResult)
+            is LoginResult.SteamAccountNotLinked -> LoginResponse.FailedLogin(loginResult)
             is LoginResult.MissedBan -> LoginResponse.FailedLogin(loginResult)
             is LoginResult.UserNoGameOwnership -> {
                 rejectLoginRequest(

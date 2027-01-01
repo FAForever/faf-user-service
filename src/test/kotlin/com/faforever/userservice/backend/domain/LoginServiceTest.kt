@@ -8,11 +8,14 @@ import io.quarkus.test.InjectMock
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.hamcrest.MatcherAssert.assertThat
+import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.instanceOf
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -23,6 +26,7 @@ class LoginServiceTest {
         private const val USERNAME = "someUsername"
         private const val EMAIL = "some@email.com"
         private const val PASSWORD = "somePassword"
+        private const val STEAM_ID = "76561197960287930"
         private val IP_ADDRESS = IpAddress("127.0.0.1")
 
         private val USER = User(1, USERNAME, PASSWORD, EMAIL, null, null)
@@ -353,5 +357,55 @@ class LoginServiceTest {
 
         val result = loginService.login(USERNAME, PASSWORD, IP_ADDRESS, false)
         assertThat(result, instanceOf(LoginResult.SuccessfulLogin::class.java))
+    }
+
+    @Test
+    fun loginViaSteamWithLinkedUser() {
+        whenever(userRepository.findBySteamId(STEAM_ID)).thenReturn(USER)
+        whenever(accountLinkRepository.hasOwnershipLink(anyInt())).thenReturn(true)
+
+        val result = loginService.loginViaSteam(STEAM_ID, IP_ADDRESS, true)
+        assertThat(result, equalTo(LoginResult.SuccessfulLogin(1, USERNAME)))
+        verify(loginLogRepository).persist(any<LoginLog>())
+    }
+
+    @Test
+    fun loginViaSteamWithoutLinkedUser() {
+        val result = loginService.loginViaSteam(STEAM_ID, IP_ADDRESS, false)
+        assertThat(result, instanceOf(LoginResult.SteamAccountNotLinked::class.java))
+        verify(loginLogRepository, never()).persist(any<LoginLog>())
+    }
+
+    @Test
+    fun loginViaSteamWithBannedUser() {
+        whenever(userRepository.findBySteamId(STEAM_ID)).thenReturn(USER)
+        whenever(banRepository.findGlobalBansByPlayerId(anyInt())).thenReturn(
+            listOf(
+                Ban(
+                    1,
+                    1,
+                    100,
+                    BanLevel.GLOBAL,
+                    "test",
+                    OffsetDateTime.MAX,
+                    null,
+                    null,
+                    null,
+                    null,
+                    OffsetDateTime.now(),
+                ),
+            ),
+        )
+
+        val result = loginService.loginViaSteam(STEAM_ID, IP_ADDRESS, false)
+        assertThat(result, instanceOf(LoginResult.UserBanned::class.java))
+    }
+
+    @Test
+    fun loginViaSteamRequireOwnership() {
+        whenever(userRepository.findBySteamId(STEAM_ID)).thenReturn(USER)
+
+        val result = loginService.loginViaSteam(STEAM_ID, IP_ADDRESS, true)
+        assertThat(result, instanceOf(LoginResult.UserNoGameOwnership::class.java))
     }
 }
