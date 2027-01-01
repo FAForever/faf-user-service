@@ -70,6 +70,8 @@ class FafTokenService(
             is FafToken.Registration,
             is FafToken.PasswordReset,
             is FafToken.LinkToSteam,
+            is FafToken.SteamSignInRequest,
+            is FafToken.SteamSignIn,
             -> createJwtToken(token, lifetime)
         }
 
